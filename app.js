@@ -16,10 +16,22 @@ const icons={
 };
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 all('[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i));
-const rig=character(),home=$('#home'),details=$('#details'),veil=$('.veil'),touch=$('#touch'),field=$('#message');
-const intro=$('#words').textContent;
-const data={points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0],nickname:'',favorite:''};
+const human=character(),home=$('#home'),details=$('#details'),veil=$('.veil'),touch=$('#touch'),field=$('#message');
+const humanGreeting=$('#words').textContent;
+const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0],nickname:'',favorite:''};
 try{Object.assign(data,JSON.parse(localStorage.getItem('mian.v1')))}catch{}
+const kitten=kittenRig();
+let rig=data.cat?kitten:human;
+const catGreeting='喵～ 今天想做你怀里的小猫。';
+const intro=data.cat?catGreeting:humanGreeting;
+$('#words').textContent=intro;
+function syncForm(){
+  rig=data.cat?kitten:human;
+  home.classList.toggle('cat',data.cat);
+  $('#formLabel').textContent=data.cat?'变人形':'变猫咪';
+  touch.setAttribute('aria-label',data.cat?'摸摸小猫绵绵':'摸摸绵绵');
+}
+syncForm();
 function save(){try{localStorage.setItem('mian.v1',JSON.stringify(data))}catch{}}
 function level(){return 1+Math.floor(data.points/100)}
 function render(){
@@ -130,6 +142,7 @@ const lines={
 const counts={};
 function next(k,list){let n=counts[k]||0;counts[k]=n+1;return list[n%list.length]}
 function act(k,x=81,y=36){
+  if(data.cat)return catAct(k,x,y);
   chime(k==='bell'?[88,95,100,95]:k==='hug'?[64,71,76]:k==='ear'?[86,88]:[76,81]);
   say(next(k,lines[k]),k,k==='hug'?5:3,x,y);
   if(k==='feed'){
@@ -141,16 +154,36 @@ function act(k,x=81,y=36){
 all('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
 let drag=null;
 touch.onpointerdown=e=>{
+  if(drag)return;
+  if(data.cat&&!kitten.playing){
+    const m=$('#kitten').getBoundingClientRect();
+    const u=(e.clientX-m.left)/m.width,v=(e.clientY-m.top)/m.height;
+    if(u<0||u>1||v<0||v>1||(v<.32&&u<.2))return;
+  }
   touch.setPointerCapture(e.pointerId);
-  drag={x:e.clientX,y:e.clientY,rub:false};
+  if(data.cat&&kitten.playing)kitten.moveBall(e,true);
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,rub:false,ball:data.cat&&kitten.playing};
 };
 touch.onpointermove=e=>{
-  if(!drag||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<16)return;
-  if(!drag.rub){rig.react('pet',4);drag.rub=true}
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.ball){kitten.moveBall(e);return}
+  if(kitten.resting)return;
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<16)return;
+  if(!drag.rub){if(data.cat){kitten.stroke();purr()}else human.react('pet',Infinity);drag.rub=true}
 };
-touch.onpointercancel=()=>drag=null;
+touch.onpointercancel=()=>{kitten.release();human.release();drag=null};
 touch.onpointerup=e=>{
-  if(!drag)return;
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.ball){kitten.throwBall();drag=null;return}
+  if(data.cat){
+    const b=home.getBoundingClientRect(),m=$('#kitten').getBoundingClientRect();
+    const u=(e.clientX-m.left)/m.width,v=(e.clientY-m.top)/m.height;
+    const k=drag.rub?'pet':u<.25&&v>.32?'tail':v<.23&&Math.abs(u-.56)>.15?'ear':
+      v<.29?'pet':v<.55?'cheek':Math.hypot(u-.58,v-.61)<.105?'bell':v>.8?'paw':'hug';
+    kitten.release();drag=null;
+    catAct(k,(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);
+    return;
+  }
   const b=home.getBoundingClientRect(),m=$('#model').getBoundingClientRect();
   const px=(e.clientX-m.left)/m.width,py=(e.clientY-m.top)/m.height;
   act(drag.rub?'pet':py<.165&&Math.abs(px-.5)>.15?'ear':py<.265?'pet':py<.43?'cheek':Math.abs(px-.545)<.092&&Math.abs(py-.495)<.06?'bell':'hug',(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);
@@ -183,7 +216,7 @@ function sheet(page){
       row.lastChild.onclick=()=>{data[k]=!data[k];row.lastChild.setAttribute('aria-checked',data[k]);render();if(k==='sound')chime();if(k==='read')data[k]?read():quiet()};
       details.append(row);
     }
-    details.insertAdjacentHTML('beforeend','<p class="note">轻点耳朵、脸颊和铃铛，或滑动摸摸头。<br>对话模式 · '+(remote?'在线模型':'本地互动')+'　记录保存在本机</p>');
+    details.insertAdjacentHTML('beforeend','<p class="note">'+(data.cat?'摸摸耳朵、尾巴或爪子。点「玩耍」后，在床铺上拖动或抛出毛线球。':'轻点耳朵、脸颊和铃铛，或滑动摸摸头。')+'<br>对话模式 · '+(remote?'在线模型':'本地互动')+'　记录保存在本机</p>');
   }
   if(page==='history'){
     for(const msg of data.history.length?data.history:[{text:intro}]){
@@ -203,10 +236,102 @@ function sheet(page){
 all('[data-page]').forEach(b=>b.onclick=()=>sheet(b.dataset.page));
 $('#close').onclick=closeSheet;veil.onclick=e=>{if(e.target===veil)closeSheet()};
 document.onkeydown=e=>{
-  if(e.key==='Escape'){if(!veil.hidden)closeSheet();else if(home.classList.contains('pure'))pure(false)}
+  if(e.key==='Escape'){if(!veil.hidden)closeSheet();else if(home.classList.contains('pure'))pure(false);else if(kitten.playing)catAct('play')}
   if(e.key==='Tab'&&!veil.hidden){
     const list=all('#sheet button'),first=list[0],last=list[list.length-1];
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
   }
+};
+
+// The two forms share the same history, preferences and bond.
+const catLines={
+  ear:['喵？刚刚是哪只耳朵在动呀？','听见你啦，耳朵自己就竖起来了。'],
+  cheek:['蹭一下，把我的味道留在你手上～','喵呜，我的胡须要被你碰歪啦。'],
+  tail:['哎呀，尾巴把我的好心情暴露了！','看，尾巴尖尖也会跟你打招呼。'],
+  pet:['呼噜呼噜……好舒服呀。','再往耳朵后面一点点，嗯～','你的手心是我最喜欢的小枕头。'],
+  hug:['借我一小块地方，窝在你怀里。','抱住啦，今天也给你暖暖手。'],
+  paw:['击掌！小肉垫和你拉个钩。','这是今天份的猫爪印，收好喔。'],
+  bell:['叮～ 小猫绵绵来报到。','嘘，铃铛在替我说喜欢你。'],
+  fish:['啊呜！小鱼饼的尾巴最脆啦。','吃饱啦，要摸摸我的小肚子吗？']
+};
+let purrUntil=0;
+function purr(){
+  if(!data.sound||performance.now()<purrUntil)return;
+  audio();if(!ctx)return;
+  purrUntil=performance.now()+1400;
+  const len=2.1,rate=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(len*rate),rate),samples=buf.getChannelData(0);
+  let phase=0,noise=0;
+  for(let i=0;i<samples.length;i++){
+    const t=i/rate;
+    phase+=Math.PI*2*(26+1.5*Math.sin(t*5.2))/rate;
+    noise=.92*noise+.08*(Math.random()*2-1);
+    const breath=.65+.35*Math.sin(5*t);
+    const pulse=(.6+.4*Math.sin(phase))**3;
+    samples[i]=Math.min(1,t*9,(len-t)*3)*breath*pulse*(noise*.29+.076*Math.sin(phase*5)+.036*Math.sin(phase*8));
+  }
+  const source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);source.start();
+}
+function sleepCat(on){
+  kitten.play(false);kitten.setRest(on);chime(on?[76,72,67]:[72,76,83]);
+  say(on?'呼……我眯一会儿，醒来再陪你。':'唔，睡醒啦……第一眼就看见你。',on?'sleep':'paw',0);
+  if(on)purr();
+}
+$('#rest').onclick=()=>sleepCat(!kitten.resting);
+function catAct(k,x=82,y=45){
+  if(k==='play'){
+    const on=!kitten.playing;
+    kitten.play(on);
+    chime(on?[76,81,88]:[79,74]);
+    say(on?'拖动毛线球试试，看我能不能抓到！':'好啦，毛线球留到下次再玩。',on?'talk':'pet',0);
+    return;
+  }
+  if(kitten.resting){
+    if(k!=='fish'){sleepCat(false);return}
+    kitten.setRest(false);
+  }
+  kitten.play(false);
+  if(k==='pet'||k==='hug')purr();
+  else chime(k==='bell'?[88,95,100,95]:k==='paw'?[83,88]:[79,84]);
+  say(next('cat-'+k,catLines[k]),k,3,x,y);
+  if(k==='fish'){
+    const bowl=document.createElement('div');
+    bowl.className='item fish';
+    bowl.style.cssText='position:absolute;left:48%;top:59%;width:21cqw';
+    $('#effects').append(bowl);
+    bowl.animate([{transform:'translate(-50%,15cqh) scale(.4)',opacity:0},{transform:'translate(-50%,-40%) scale(1.1)',offset:.27,opacity:1},{transform:'translate(-50%,-50%)',offset:.68,opacity:1},{transform:'translate(-50%,-9cqh) scale(.1)',opacity:0}],{duration:1650,fill:'both'}).onfinish=()=>bowl.remove();
+  }
+}
+$('#transform').onclick=async()=>{
+  if(home.classList.contains('changing'))return;
+  if(waiting)return toast('等绵绵说完这句就变身～');
+  quiet();kitten.play(false);kitten.setRest(false);kitten.release();human.release();drag=null;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,reduce?0:ms));
+  const out=data.cat?$('#kitten'):$('#model'),into=data.cat?$('#model'):$('#kitten');
+  const magic=$('.magic');
+  home.classList.add('changing');
+  $('#dock').inert=true;
+  chime(data.cat?[84,88,91,96]:[96,91,88,84]);
+  $('#effects').replaceChildren();
+  if(!reduce){
+    for(let i=0;i<36;i++){
+      const star=document.createElement('span');
+      star.textContent=i%3?'✦':'✧';
+      const a=i*2.4,dx=Math.cos(a)*44,dy=Math.sin(a)*30;
+      star.style.cssText='left:50%;top:42%;font-size:'+(2+Math.random()*5)+'cqw';
+      magic.append(star);
+      star.animate([{transform:'scale(.1)'},{transform:'translate('+dx*.6+'cqw,'+dy*.45+'cqh) rotate(100deg)',opacity:1,offset:.5},{transform:'translate('+dx+'cqw,'+dy+'cqh) scale(.35) rotate(180deg)',opacity:0}],{delay:i*8,duration:1030,fill:'both'});
+    }
+    out.animate([{scale:1},{scale:.89,opacity:0,filter:'brightness(2.6) blur(6px)'}],{duration:570,fill:'forwards',easing:'ease-in'});
+  }
+  await delay(560);
+  data.cat=!data.cat;syncForm();save();
+  out.getAnimations().forEach(a=>a.cancel());
+  $('#words').textContent=data.cat?'喵～ 认出我了吗？':'变回来啦，手心还暖着呢。';
+  if(!reduce)into.animate([{scale:.84,opacity:.15,filter:'brightness(2)'},{scale:1.045,opacity:1,offset:.67},{scale:1}],{duration:780,easing:'ease-out'});
+  rig.react(data.cat?'paw':'cheek',1.65);
+  rig.speak(1.75);
+  await delay(780);
+  magic.replaceChildren();home.classList.remove('changing');$('#dock').inert=false;
 };

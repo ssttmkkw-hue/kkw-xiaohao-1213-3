@@ -4,6 +4,13 @@ if(location.protocol.startsWith('http')){
 }
 function respond(s,prev=''){
   const name=data.nickname||'你';
+  if(data.cat){
+    if(/什么形态|你是谁|变成猫|小猫咪|是猫吗/.test(s))return '喵～ 我是绵绵呀，认得我的小铃铛吗？';
+    if(/喵|呼噜/.test(s))return '喵呜～ 这句翻译过来就是「想你了」。';
+    if(/摸摸|摸头|撸猫/.test(s))return '呜噜……再顺着耳朵摸一下嘛。';
+    if(/毛线球|玩具/.test(s))return '点一下「玩耍」，把毛线球抛给我呀！';
+    if(/饿|投喂|吃什么/.test(s))return '想吃碗里的小鱼饼，喵～';
+  }
   const nick=s.match(/^(?:我叫|叫我|我的名字是)([^，。！!？?～ ]{1,10})/);
   if(nick&&!/[什么谁]/.test(s)){data.nickname=nick[1].replace(/[吧呀啦]$/,'');return '记住啦，'+data.nickname+'。让我再叫一次，好不好？'}
   if(/我叫什|我的名字|还记得我吗/.test(s))return data.nickname?'当然记得，'+name+'呀 ♡':'还没告诉我呢。说「叫我…」，我就记住啦。';
@@ -39,6 +46,8 @@ $('#form').onsubmit=async e=>{
   const s=field.value.trim();
   if(!s){field.focus();return}
   if(waiting){toast('绵绵正在想怎么回你…');return}
+  if(home.classList.contains('changing'))return;
+  if(data.cat){kitten.play(false);kitten.setRest(false)}
   const prev=$('#words').textContent;
   field.value='';field.blur();quiet();chime([76]);
   addLog('user',s);waiting=true;
@@ -46,11 +55,12 @@ $('#form').onsubmit=async e=>{
   let reply;
   if(remote){
     try{
-      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data.history.slice(-16)),signal:AbortSignal.timeout(18000)});
+      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:data.cat,log:data.history.slice(-16)}),signal:AbortSignal.timeout(18000)});
       if(!r.ok)throw Error();
       reply=(await r.json()).reply;
     }catch{toast('连接失败，本次使用本地回应',2600)}
   }else await new Promise(done=>setTimeout(done,420));
   waiting=false;
-  say(reply||respond(s,prev),/抱|爱你|喜欢你|想你|晚安/.test(s)?'hug':/开心|棒|你好|喜欢/.test(s)?'cheek':'talk',2,80,46);
+  if(data.cat){kitten.play(false);kitten.setRest(false)}
+  say(reply||respond(s,prev),data.cat&&/摸摸|摸头|撸猫/.test(s)?'pet':/抱|爱你|喜欢你|想你|晚安/.test(s)?'hug':/开心|棒|你好|喜欢/.test(s)?'cheek':'talk',2,80,46);
 };

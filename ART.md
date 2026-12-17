@@ -17,3 +17,42 @@ Use case: identity-preserve. The reference is the exact animation base. Make a m
 ## 互动图标
 
 Use case: illustration-story. A production game UI asset sheet, exactly a 2 by 2 grid of FOUR separate adorable 3D sculpted glossy pastel candy enamel miniatures, transparent background, square image. Each equal quadrant contains ONE icon centered within it and large, leaving 12 percent padding inside each cell. Top left: a white fluffy kitty paw with shiny strawberry pink heart-shaped toe pad facing us, little golden sparkles. Top right: a delicious triangular slice of layered pink strawberry shortcake topped with one strawberry and piped white cream on a tiny saucer. Bottom left: a cute round plump tiny white kitten hugging a big glossy pink heart, happy closed eyes. Bottom right: an elegant lilac gift box with a large glistening golden bow, tiny pink heart tag. Consistent kawaii premium Japanese mobile game style, soft rounded thick silhouettes, beautifully shaded, pearlescent candy material with exquisite highlights and lavender undershadows. Each is an isolated silhouette with no background elements, no circles or backplates, no ground, no text, no frames, no labels. Transparent alpha.
+
+# 猫咪形态
+
+## 猫咪形态 · 日常坐姿
+
+参考图 `mian.png` → `assets/kitty.png`
+
+Use case: illustration-story. Create a full-body isolated 2D anime character asset for a premium interactive Japanese mobile game, on true transparent alpha. The supplied illustration is a reference for identity, eyes, hair palette and accessories only. Transform this woman entirely into an ADORABLE FLUFFY WHITE RAGDOLL KITTEN, anatomically a four-legged house cat, no human anatomy, no human hair. Give the kitten a round baby face, two enormous luminous amethyst eyes with pink and peach sunset gradient at bottom of irises, glossy wide dark round pupils and sparkling pin-sharp catchlights, small gentle happy closed w mouth, tiny rose nose and little blushing cheeks. Long silky ivory-white fur with lilac shadow tips, fluffy chest ruff, pink inside pointy cat ears, fine whiskers. On the kitten's ear on viewer RIGHT reproduce the signature dark aubergine satin bow with gold crescent and dangling star. At neck small rose ribbon and gleaming spherical gold bell.
+Composition: SQUARE canvas. Kitten sitting upright facing us straight on looking at camera, head perfectly level, both little front paws placed touching the ground and visible. Big round head occupies 60 percent height. A single VERY BUSHY feathery white curved tail with lilac-pink shaded tip curls upwards on the viewer LEFT side of her body, tip clearly visible and separated from the face. Fill canvas, entire silhouette including tail tip, both paws and both ear tips inside canvas with narrow padding. Exquisite high-budget gacha game anime rendering, extremely delicate variable fine warm lineart, richly layered silky tufts, soft cel-shading, luminous golden rim light from behind, cool lilac bounce, soft rosy peach fill. Sophisticated, huggable, enchanting. No floating decor around, NO ground or shadow, NO text, no border, no scenery, no objects.
+
+## 星月小屋 · 床铺近景
+
+参考图 `room.png` → `assets/bed.png`
+
+Use case: illustration-story. A NEW beautiful VERTICAL 2:3 Japanese anime game background plate inside the exact same magical bedroom as reference. Move the camera to cushion level ON the bed, very close, looking at the window and across the soft blush rose bedspread. MOST IMPORTANT the ENTIRE BOTTOM 47 percent of frame is a wide completely empty flat surface of beautiful fluffy dusty rose/lilac quilt with very soft horizontal folds, catching warm streaks of light, with room in the middle for an animal to be composited later. Only pillows at very sides. Top half: gorgeous indigo violet sky fading to warm peach pink sunset over glowing city lights in a large panoramic window, tiny golden crescent moon, gauzy curtains gathered on the edges, luminous star shaped golden fairy lights hanging in gentle arcs across the top and down the sides, softly glowing scalloped tulip lamp at LEFT on nightstand, tiny books and flowers by the sill RIGHT. No mullion down the center. Upper part of the scene slightly softly defocused, beautiful romantic depth of field, golden bokeh. Detailed luminous premium painted anime environment, match the reference in style and colors. Empty room, no cats or people, no plushies, no text, no UI.
+
+## 猫咪形态 · 闭眼笑
+
+参考图 `kitty.png` → `assets/purr.png`
+
+Use case: identity-preserve. This is an animation cel. Keep this kitten EXACTLY aligned to this reference. Same transparent square canvas, same position and scale. Change ONLY both eyes and mouth. Eyes are fully CLOSED smiling happy arcs of delicate dark plum eyelashes, like two inverted little U shapes; mouth now open in a cute joyful small meow with pink tongue. Keep exact pink nose, cheek blush, colors, same angle and dimensions of face. Keep every other pixel, fur, whiskers, bell, ribbon unchanged. No symbols.
+
+## 猫咪形态 · 蜷眠
+
+参考图 `kitty.png` → `assets/nap.png`
+
+Use case: identity-preserve. An alternate animation pose for the EXACT fluffy kitten in the reference. Same fur, same gold bell pink bow collar and plum satin bow with gold crescent and dangling star on viewer RIGHT ear. Completely change pose: sleeping peacefully, curled up on her side into a fluffy ball, tail wrapped around her haunches forming a soft pillow in the foreground; her head resting on her two little front paws at frame right, eyes fully shut, relaxed smiling face. A single back paw showing little pink paw pads. Three-quarter view slightly from above. Capture the exquisite luminous delicate anime game illustration with soft peach highlights on the silky ivory fur, pale lavender tails of fur, same palette. Entire sleeping curled kitten in frame, fills image horizontally, landscape 3:2 transparent background with narrow padding. No floor/shadow/objects or other elements, no zzz, no letters.
+
+## 猫咪形态 · 伸爪扑球
+
+参考图 `kitty.png` → `assets/catch.png`
+
+Use case: identity-preserve. Create another animation pose for EXACT same small fluffy kitten on transparent square background. Same face, colors, proportions, details and accessories. Keep her face at same size looking forward. Have kitten PLAYFULLY reach up and out TOWARD VIEWER with ONE FRONT PAW on VIEWER'S LEFT, pads facing viewer, raised high up as if batting at a toy ball, showing us the adorable little shiny pink paw pads; other front paw planted on ground. A delightfully excited small open smiling cat mouth, glossy sparkling wide open violet eyes like reference. Fluffy tail flicking up. Exquisite fine silky white fur details and same anime rendering and lighting as reference. Exactly two front paws and two hind feet. Entire kitten from ear to toe inside canvas with slight space around. No floor, no ball, no other objects, no text, no decorations.
+
+## 猫咪形态 · 互动图标
+
+参考图 `icons.png` → `assets/toys.png`
+
+Use case: illustration-story. Make a new set of four different icons in exactly the same polished pearlescent soft 3D candy toy style and layout as the reference, no repeating a reference icon. Exactly 2 x 2 aligned grid, square image, equal square quadrants with space between icons, transparent background. Top left: a pink porcelain cat feeding bowl with a little cute round smiling pale gold baked fish-shaped taiyaki snack sticking out of it. Top right: a rounded large soft ball of twisted strawberry pink yarn with one curling string end and a tiny gold star charm. Bottom left: a large golden sleeping crescent moon on a fluffy white cloud with two tiny stars. Bottom right: a smiling little pastel apricot SUN with tiny gold sunrays and a fluffy white cloud. Highly legible, chunky glossy precious kawaii illustrations, matching reference aesthetic. 4 separate isolated objects, one per quadrant. No text, letters, badges, outlines, frames, backplates or decoration outside the icons.

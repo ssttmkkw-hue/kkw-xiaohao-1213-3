@@ -1,6 +1,6 @@
 // 绵绵 · depth mesh + pose springs. Coordinates are in 1024 x 1536 portrait space.
 'use strict';
-function makeRenderer(canvas,base,smile) {
+function makeRenderer(canvas,base,smile,cat=null) {
   const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:false});
   if(!gl) return null;
   const prog=gl.createProgram();
@@ -10,7 +10,7 @@ function makeRenderer(canvas,base,smile) {
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
     gl.attachShader(prog,s);
   }
-  compile(gl.VERTEX_SHADER,`
+  compile(gl.VERTEX_SHADER,cat?.vertex??`
   precision highp float;
   attribute vec2 pos;
   varying vec2 uv;
@@ -25,13 +25,14 @@ function makeRenderer(canvas,base,smile) {
     uv=p;
     float side=sign(p.x-512.);
     float x=abs(p.x-512.);
-    float top=1.-smoothstep(540.,825.,p.y);
-    float head=top*(1.-.52*smoothstep(260.,500.,x));
-    float lock=smoothstep(155.,340.,x)*smoothstep(175.,610.,p.y);
-    float torso=smoothstep(620.,920.,p.y)*(1.-smoothstep(950.,1450.,p.y));
+    // Follow the jawline down to the nape. Stop head and hair motion before the shoulders.
+    float outer=smoothstep(86.,335.,x);
+    float head=1.-smoothstep(566.-68.*outer,772.-118.*outer,p.y);
+    float lock=smoothstep(155.,340.,x)*smoothstep(130.,470.,p.y)*head;
     float tips=(1.-smoothstep(0.,238.,p.y))*smoothstep(130.,300.,x);
     float twitch=(side>0.?hair.z:hair.w)*tips;
-    float breath=motion.x;
+    // Move the collar and shoulders together. No lateral stretch across the sternum.
+    float breath=motion.x*(1.-smoothstep(880.,1430.,p.y));
     // Ellipsoid relief and a smaller ridge for the bridge of the nose.
     float z=150.*bell(p,vec2(522.,416.),vec2(241.,307.))+
       39.*bell(p,vec2(535.,500.),vec2(70.,88.))-38.*lock;
@@ -41,22 +42,21 @@ function makeRenderer(canvas,base,smile) {
     v.yz=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*v.yz;
     v.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*v.xy;
     p=v.xy+vec2(530.,645.);
-    p+=vec2(pose.w*head,head*(motion.y-7.*breath));
-    p+=torso*vec2(side*3.1*breath,-10.*breath+motion.y*.26);
-    p+=twitch*vec2(side*44.,24.);
+    p+=vec2(pose.w*head,head*motion.y-2.25*breath);
+    p+=twitch*vec2(side*33.,19.);
     float wave=sin(time*1.9-pos.y*.007+side*1.5);
-    p.x+=lock*(hair.x+wave*9.+4.*sin(time*1.7+pos.x*.031));
-    p.y+=lock*(hair.y+4.*wave);
+    p.x+=lock*(hair.x+wave*3.5+1.2*sin(time*1.7+pos.x*.031));
+    p.y+=lock*(hair.y+1.6*wave);
     // Front locks, the charm on the bow, and the bell each have their own pivot.
     p.x+=bell(pos,vec2(452.,330.),vec2(130.,130.))*(hair.x*.32+2.*wave);
-    p.x+=bell(pos,vec2(817.,414.),vec2(41.,103.))*(hair.x*.73+5.*sin(time*2.6));
-    p.x+=bell(pos,vec2(557.,775.),vec2(52.,65.))*motion.z;
-    p.y+=bell(pos,vec2(557.,775.),vec2(52.,65.))*abs(motion.z)*-.16;
-    float perspective=2100./(2100.-(v.z-z));
+    p.x+=bell(pos,vec2(817.,414.),vec2(41.,103.))*(hair.x*.48+2.4*sin(time*2.2));
+    float charm=bell(pos,vec2(557.,765.),vec2(48.,51.));
+    p+=charm*vec2(motion.z,-.12*abs(motion.z));
+    float perspective=3600./(3600.-(v.z-z));
     p=(p-vec2(512.,498.))*perspective+vec2(512.,498.);
     gl_Position=vec4(p.x/512.-1.,1.-p.y/768.,0.,1.);
   }`);
-  compile(gl.FRAGMENT_SHADER,`
+  compile(gl.FRAGMENT_SHADER,cat?.fragment??`
   precision highp float;
   varying vec2 uv;
   uniform sampler2D neutral, happy;
@@ -107,20 +107,20 @@ function makeRenderer(canvas,base,smile) {
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
   const locations={};
-  for(const k of ["time","pose","hair","motion","face","mood","neutral","happy"])
+  for(const k of ["time","pose","hair","motion","face","mood","neutral","happy","reach","asleep"])
     locations[k]=gl.getUniformLocation(prog,k);
-  [base,smile].forEach((image,i)=>{
+  (cat?.images??[base,smile]).forEach((image,i)=>{
     gl.activeTexture(gl.TEXTURE0+i);
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    gl.uniform1i(i?locations.happy:locations.neutral,i);
+    gl.uniform1i(locations[['neutral','happy','reach','asleep'][i]],i);
   });
   const verts=[],tri=[];
   for(let j=0;j<=144;j++)for(let i=0;i<=96;i++){
-    verts.push(i*1024/96,j*1536/144);
+    verts.push(i*(cat?1254:1024)/96,j*(cat?1254:1536)/144);
     const k=j*97+i;
     if(i*j)tri.push(k-98,k-97,k,k-98,k,k-1);
   }
@@ -138,14 +138,27 @@ function makeRenderer(canvas,base,smile) {
   };
 }
 
+// A slightly quicker inhale and a longer release. One continuous cycle for both rigs.
+function breathing(t,rate){
+  const phase=t*rate+.12*Math.sin(t*.53);
+  return -Math.cos(phase+.22*(1-Math.cos(phase)));
+}
+
+function blinkAmountAt(seconds){
+  // Quicker close than open, with a short pause when fully closed.
+  const value=Math.max(0,Math.min(1,(seconds+.092)/.08,(.155-seconds)/.14));
+  return value*value*(3-2*value);
+}
+
 function character(){
   const model=document.querySelector('#model'),canvas=model.querySelector('canvas'),base=model.querySelector('img'),smile=new Image();
-  const room=document.querySelector('.room'),home=document.querySelector('main');
+  const home=document.querySelector('main');
   smile.src='assets/smile.png';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let draw,then=0,tx=0,ty=0,lastLook=0,act='',start=-10,end=-10,speech=0,blinkAt=performance.now()/1000+2,earAt=performance.now()/1000+1.6,earSide=1;
   const sin=Math.sin,now=()=>performance.now()/1000,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(x,l));
   const springs={};
+  let glanceAt=now()+3.6,glanceX=-.52,glanceY=-.16;
   let dt=0;
   function spring(key,target,w=11,damping=.78){
     const s=springs[key]??={x:0,v:0};
@@ -157,41 +170,50 @@ function character(){
   }
   function frame(ms){
     requestAnimationFrame(frame);
-    if(document.hidden||ms-then<15.8)return;
+    if(document.hidden||home.classList.contains('cat')||ms-then<15.8)return;
     dt=Math.min(.045,(ms-then)/1000); then=ms;
     const t=ms*.001,age=t-start,rest=reduce?0:1;
-    const strength=clamp(age*6)*clamp((end-t)*1.9);
+    const strength=clamp(age*4.6)*clamp((end-t)*1.7);
     const active=k=>act===k?strength:0;
     const pet=active('pet'),hug=active('hug'),joy=active('gift'),feed=active('feed'),ear=active('ear'),cheek=active('cheek');
     const feeling=clamp(pet+hug+joy+feed+ear+cheek);
     const idle=rest*(1-feeling),follow=clamp(3.4-(t-lastLook))*rest*(1-.65*feeling);
-    const glance=clamp((sin(t*.84)-.77)*6)*idle*(1-follow);
-    const lookX=tx*follow+.15*sin(t*1.15)*idle+glance*.65*sin(t*.4),lookY=ty*follow+.12*sin(t*.72)*idle-glance*.33;
-    let blink=clamp(1-Math.abs(t-blinkAt)/.115)*1.5;
+    if(t>glanceAt+1.5){
+      glanceAt=t+3.5+Math.random()*5;
+      glanceX=(Math.random()<.5?-1:1)*(.35+Math.random()*.3);
+      glanceY=Math.random()*.45-.24;
+    }
+    // Short glances stay mostly in the eyes. The head follows sustained attention.
+    const glance=clamp((t-glanceAt)*9)*clamp((glanceAt+1.22-t)*3)*idle*(1-follow);
+    const lookX=tx*follow+glanceX*glance,lookY=ty*follow+glanceY*glance;
+    const headX=tx*follow+glanceX*glance*.26,headY=ty*follow+glanceY*glance*.26;
+    const blink=blinkAmountAt(t-blinkAt);
     if(t>blinkAt+.15)blinkAt=t+(Math.random()<.11?.19:2.1+Math.random()*3.1);
     if(t>earAt+.6){earAt=t+1.9+Math.random()*4.3;earSide*=-1}
     const flick=clamp(1-Math.abs(t-earAt)/.19)*rest;
-    const breath=sin(t*1.75+.25*sin(t*1.2))*rest;
-    const lean=spring("lean",(.021*sin(t*1.35)*idle+.052*lookX-.088*pet+.075*hug+.095*cheek-.095*joy+ear*.08)*rest,8);
-    const nod=sin(age*10)*feed;
-    const lift=spring("y",rest*(10*pet-13*hug-20*joy-8*ear+nod*7+3*lookY+2*sin(t*1.3)),13,.52);
-    const x=spring("x",rest*(lookX*13+idle*5*sin(t*.94)+pet*sin(age*4)*13),9);
-    const lag=spring('lag',x+lean*405,5,.46);
-    const tail=spring('tail',lift,6,.45);
+    const breath=breathing(t,1.31)*rest;
+    const lean=spring("lean",(.006*sin(t*.87)*idle+.026*headX-.062*pet+.05*hug+.067*cheek-.064*joy+ear*.052)*rest,7,.93);
+    const nod=sin(age*8)*feed;
+    const nuzzle=sin(age*3)*Math.exp(-Math.max(0,age)*.85)*pet;
+    const lift=spring("y",rest*(6*pet-7*hug-11*joy-4*ear+nod*4+1.5*headY),10,.86);
+    const x=spring("x",rest*(headX*6+nuzzle*8),8,.93);
+    const lag=spring('lag',x+lean*340,6,.71);
+    const sway=lag-x-lean*340;
+    const tail=spring('tail',lift,6,.72);
     const buzz=age>0?Math.exp(-age*2)*sin(22*age):0;
     const shut=clamp(Math.max(blink,pet*1.3,hug*1.4,joy*1.4,feed*1.1,ear*.35));
     const speaking=t<speech;
     const talk=speaking?(.14+.6*Math.abs(sin(t*14))*(.7+.3*sin(t*5))):0;
     const mouth=spring("lip",Math.max(talk,joy*.94,feed*(.53+.44*sin(age*10)),cheek*.48,ear*.56),32);
-    const zoom=spring('zoom',rest*(hug*.21+pet*.051+cheek*.08+joy*.039+breath*.004),7,.74);
-    model.style.transform='translateX(-50%) scale('+(1+zoom)+')';
-    room.style.transform='translate('+(-x*.036)+'%,'+(-lift*.024)+'%)';
+    const zoom=spring('zoom',rest*hug*.085,6,.98);
+    const transform=zoom>.0001?'translateX(-50%) scale('+(1+zoom)+')':'';
+    if(model.style.transform!==transform)model.style.transform=transform;
     const ringing=active("bell");
     const twitch=ear+pet*.45+joy*.6+ringing*.55;
     const state={
-      pose:[spring('turn',lookX*.158+idle*.023*sin(t*1.4),9),spring('pitch',lookY*.11+pet*.08+nod*.045,9),lean,x],
-      hair:[.55*(lag-x-lean*405),.48*(tail-lift),spring("earR",twitch+(earSide>0?flick:0),22,.28),spring("earL",twitch*.7+(earSide<0?flick:0),19,.32)],
-      motion:[breath,lift,rest*(2*sin(t*2.9)+buzz*(18+ringing*19)+(lag-x-lean*405)*.17),0],
+      pose:[spring('turn',headX*.102,7.5,.91),spring('pitch',headY*.068+pet*.05+nod*.029,8,.91),lean,x],
+      hair:[.37*sway,.32*(tail-lift),spring("earR",twitch+(earSide>0?flick:0),19,.49),spring("earL",twitch*.7+(earSide<0?flick:0),17,.5)],
+      motion:[breath,lift,rest*(buzz*(4+ringing*12)+sway*.08),0],
       face:[spring('gx',lookX*7,23),spring('gy',lookY*4.2,22),clamp(shut+cheek*1.55),shut],
       mood:[mouth,feeling,clamp(buzz+feeling*.25+ringing*.5),0]
     };
@@ -199,7 +221,7 @@ function character(){
     else{
       const src=shut>.7?smile.src:base.dataset.original;
       if(base.src!==src) base.src=src;
-      base.style.transform='translate('+x/12+'%,'+lift/15+'%) rotate('+lean+'rad)';
+      base.style.transform='translate('+x/22+'%,'+(lift-2*breath)/22+'%) rotate('+lean*.32+'rad)';
     }
   }
   base.dataset.original=base.src;
@@ -218,13 +240,20 @@ function character(){
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();draw=null;base.hidden=false});
   canvas.addEventListener("webglcontextrestored",()=>{base.src=base.dataset.original;base.decode().then(init)});
   home.addEventListener('pointermove',e=>{
+    if(home.classList.contains('cat')||e.target.closest('header,#dock,.veil,#back'))return;
     const b=home.getBoundingClientRect();
     tx=clamp((e.clientX-b.left)/b.width*2-1,-1,1);
     ty=clamp(((e.clientY-b.top)/b.height-.39)*2.3,-1,1);
     lastLook=now();
   });
   return {
-    react(k,duration=2.2){act=k;start=now();end=start+duration},
+    react(k,duration=2.2){
+      const t=now();
+      // A continuing stroke should settle into the pose, not restart it on release.
+      if(k==='pet'&&act==='pet'&&t<end-.5){end=t+duration;return}
+      act=k;start=t;end=t+duration;
+    },
+    release(){if(act==='pet'&&end===Infinity)end=now()+.7},
     speak(seconds){speech=now()+seconds}
   };
 }

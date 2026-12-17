@@ -16,7 +16,18 @@
     <img src="assets/mian.png" alt="" class="still">
     <canvas id="portrait" aria-hidden="true"></canvas>
   </div>
+  <div id="kitten" aria-hidden="true">
+    <div class="ground"></div>
+    <img class="catStill" alt="">
+    <canvas id="catCanvas"></canvas>
+    <div class="dream"><span>z</span><span>z</span><span>Z</span></div>
+  </div>
   <div class="shade"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="clearMatte" color-interpolation-filters="sRGB"><feComponentTransfer>
+      <feFuncA type="linear" slope="2.4" intercept="-1.15"/>
+    </feComponentTransfer></filter>
+  </svg>
   <div id="dust"></div>
   <button id="touch" aria-label="摸摸绵绵"></button>
   <header>
@@ -30,14 +41,20 @@
       <button class="glass circle" data-page="settings" aria-label="设置"><i data-i="menu"></i></button>
     </div>
   </header>
-  <div id="effects"></div>
+  <div id="effects" aria-hidden="true"></div>
+  <div id="ball" class="item yarn" hidden></div>
+  <div class="magic" aria-hidden="true"></div>
   <section id="dock">
     <div class="bubble"><span id="words" aria-live="polite">你回来啦～ 我刚刚还在想你呢 ♡</span><button id="speak" aria-label="朗读这句话"><i data-i="voice"></i></button></div>
     <nav aria-label="互动">
       <button data-act="pet"><span class="item paw"></span>摸摸</button>
-      <button data-act="feed"><span class="item cake"></span>投喂</button>
-      <button data-act="hug"><span class="item hug"></span>抱抱</button>
-      <button data-page="gifts"><span class="item gift"></span>礼物</button>
+      <button class="humanOnly" data-act="feed"><span class="item cake"></span>投喂</button>
+      <button class="humanOnly" data-act="hug"><span class="item hug"></span>抱抱</button>
+      <button class="humanOnly" data-page="gifts"><span class="item gift"></span>礼物</button>
+      <button class="catOnly" data-act="fish"><span class="item fish"></span>投喂</button>
+      <button class="catOnly" data-act="play"><span class="item yarn"></span><span id="playLabel">玩耍</span></button>
+      <button class="catOnly" id="rest"><span class="item moon"></span><span id="restLabel">睡觉</span></button>
+      <button id="transform"><span class="item portal" aria-hidden="true"></span><span id="formLabel">变猫咪</span></button>
     </nav>
     <form id="form">
       <button type="button" data-page="history" aria-label="对话记录"><i data-i="chat"></i></button>
@@ -55,6 +72,7 @@
   </div>
 </main>
 <script src="rig.js"></script>
+<script src="cat.js"></script>
 <script src="app.js"></script>
 <script src='chat.js'></script></body>
 </html>
