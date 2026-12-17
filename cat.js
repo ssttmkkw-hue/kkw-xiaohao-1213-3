@@ -106,7 +106,7 @@ function kittenRig(){
   still.src=urls[0];
   function init(){
     try{draw=makeRenderer(canvas,null,null,config)}catch(e){console.warn(e)}
-    still.hidden=!!draw;
+    still.hidden=!!draw;canvas.hidden=!draw;
   }
   // Load the poses only when the cat form is first needed.
   let ready=null;
@@ -124,7 +124,8 @@ function kittenRig(){
     pawY=.626-.56*el.offsetWidth/home.clientHeight;
   }
   new ResizeObserver(size).observe(el);
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;still.hidden=false});
+  // A lost context leaves a blank canvas on top of the still image: hide it until the context comes back.
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;still.hidden=false;canvas.hidden=true});
   canvas.addEventListener('webglcontextrestored',init);
   function spring(k,target,w=10,d=.75){
     const s=states[k]??={x:0,v:0};

@@ -235,10 +235,12 @@ function character(){
     }
   }
   base.dataset.original=base.src;
+  let sized=false;
   function init(){
     try{draw=makeRenderer(canvas,base,smile)}catch(e){console.warn(e)}
-    if(draw){
-      base.hidden=true;
+    canvas.hidden=!draw;
+    if(draw&&!sized){
+      sized=true;
       const size=()=>{
         if(!model.offsetWidth)return;
         narrow=clamp((model.offsetWidth/home.clientWidth-1.1)/.145);
@@ -247,6 +249,7 @@ function character(){
       };
       size();new ResizeObserver(size).observe(model);
     }
+    if(draw)base.hidden=true;
   }
   // Load the expression layer and start the rig only when this form is first needed.
   let loading=null;
@@ -257,7 +260,8 @@ function character(){
     }
     return loading;
   }
-  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();draw=null;base.hidden=false});
+  // A lost context leaves a blank canvas on top of the still image: hide it until the context comes back.
+  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();draw=null;base.hidden=false;canvas.hidden=true});
   canvas.addEventListener("webglcontextrestored",()=>{base.src=base.dataset.original;base.decode().then(init)});
   home.addEventListener('pointermove',e=>{
     if(home.classList.contains('cat')||e.target.closest('header,#dock,.veil,#back'))return;

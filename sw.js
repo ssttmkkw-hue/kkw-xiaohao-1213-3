@@ -1,8 +1,8 @@
 'use strict';
 // Offline support. Code is fetched network-first so updates show up at once;
 // artwork is served from the cache and refreshed in the background.
-const CACHE='mian-v3';
-const FILES=['./','index.html','style.css','art.js','rig.js','cat.js','app.js','voice.js','chat.js','manifest.webmanifest',
+const CACHE='mian-v5';
+const FILES=['./','index.html','style.css','art.js','rig.js','cat.js','app.js','voice.js','chat.js','screen.js','manifest.webmanifest',
   'assets/mian.webp','assets/smile.webp','assets/icons.webp','assets/room.webp','assets/kitty.webp','assets/purr.webp',
   'assets/nap.webp','assets/bed.webp','assets/catch.webp','assets/toys.webp','assets/icon-192.png','assets/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

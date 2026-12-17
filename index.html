@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#382c58">
 <title>绵绵 · 星月小屋</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -10,10 +10,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="绵绵">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="style.css">
+<script src="screen.js"></script>
 </head>
 <body>
 <div class="world"></div>
+<div id="turn" aria-hidden="true"><i data-i="rotate"></i><p>把手机竖过来<br>和绵绵面对面吧</p></div>
 <main id="home">
   <div class="room"></div>
   <div id="model">
@@ -41,7 +45,8 @@
     </button>
     <div class="tools">
       <button id="music" class="glass circle" aria-label="背景音乐" aria-pressed="false"><i data-i="music"></i></button>
-      <button id="clean" class="glass circle" aria-label="隐藏界面"><i data-i="expand"></i></button>
+      <button id="full" class="glass circle" aria-label="全屏" hidden><i data-i="expand"></i></button>
+      <button id="clean" class="glass circle" aria-label="隐藏界面"><i data-i="eye"></i></button>
       <button class="glass circle" data-page="settings" aria-label="设置"><i data-i="menu"></i></button>
     </div>
   </header>
@@ -66,7 +71,7 @@
       <button type="submit" id="send" aria-label="发送"><i data-i="send"></i></button>
     </form>
   </section>
-  <button id="back" class="glass circle" aria-label="显示界面" hidden><i data-i="shrink"></i></button>
+  <button id="back" class="glass circle" aria-label="显示界面" hidden><i data-i="eye"></i></button>
   <div id="toast" role="status"></div>
   <div class="veil" hidden>
     <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading">

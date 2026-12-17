@@ -1,7 +1,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff;background:#372847;--ink:#613f55;--rose:#ee7195}
-body{margin:0;display:grid;place-items:center;overflow:hidden;height:100vh;height:100dvh;isolation:isolate}
+/* --app-h/--app-top come from screen.js: the visible height, which follows browser bars and the keyboard. */
+body{margin:0;display:grid;place-items:center;overflow:hidden;position:fixed;left:0;right:0;top:var(--app-top,0);height:100vh;height:var(--app-h,100dvh);isolation:isolate;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
 button,input{border:0;background:none;color:inherit;font:inherit;padding:0}
 button{cursor:pointer;transition:transform .22s,background .2s;touch-action:manipulation;user-select:none}
 button:active{transform:scale(.92)}
@@ -11,7 +14,7 @@ i,svg{display:block;width:1em;height:1em}
 .world,.room{background:url('assets/room.webp') center/cover}
 .world{position:fixed;inset:-14px;filter:blur(7px) brightness(.73) saturate(.88);z-index:-1}
 .world:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#67426e0d,#2d153843)}
-main{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,52dvh);height:96dvh;border-radius:4.2dvh;container-type:size;box-shadow:0 24px 88px #23123685,0 0 0 1.5px #ffefef8c;--safe:max(env(safe-area-inset-bottom),2.5cqh);--unit:min(1cqw,.57cqh)}
+main{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,calc(var(--app-h,100dvh)*.52));height:calc(var(--app-h,100dvh)*.96);border-radius:calc(var(--app-h,100dvh)*.042);container-type:size;box-shadow:0 24px 88px #23123685,0 0 0 1.5px #ffefef8c;--safe:max(env(safe-area-inset-bottom),2.5cqh);--unit:min(1cqw,.57cqh)}
 .room{background-position:18% center;inset:-1.7%}
 #model{position:absolute;top:13.4%;width:max(110%,59cqh);left:50%;aspect-ratio:2/3;transform:translateX(-50%);transform-origin:50% 40%;pointer-events:none}
 #model>*{position:absolute;width:100%;height:100%;top:0;left:0}
@@ -91,10 +94,18 @@ h2{font-size:1.25em;margin:0}
 .log.you{margin-left:auto;background:#ffdce7;border-radius:1.2em 1.2em .25em 1.2em}
 .bio{display:flex;gap:1em;align-items:center;line-height:2}
 .bio .avatar{width:17cqw}
-@media(max-aspect-ratio: 2/3){main{height:100dvh;width:100vw;border-radius:0}.world{display:none}#model{width:max(110%,60cqh)}input{font-size:16px}}
+/* Phones always fill the screen, even when the keyboard makes the visible area wide. */
+.phone main{height:var(--app-h,100dvh);width:100vw;border-radius:0;box-shadow:none}.phone .world{display:none}.phone input{font-size:16px}
+@container (height < 560px){#dock:focus-within nav{display:none}}
+#turn{display:none;position:fixed;inset:0;z-index:9;place-content:center;justify-items:center;gap:1.2em;background:#372847;color:#ffe6ec;font-size:17px;text-align:center;line-height:1.7;letter-spacing:.08em}
+#turn i{font-size:64px;color:#ffb5c5;animation:tilt 2.4s ease-in-out infinite}
+#turn p{margin:0}
+@keyframes tilt{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
+.turn #turn{display:grid}.turn main{visibility:hidden}
+@media(max-aspect-ratio: 2/3){main{height:var(--app-h,100dvh);width:100vw;border-radius:0}.world{display:none}#model{width:max(110%,60cqh)}input{font-size:16px}}
 @container (aspect-ratio > .58){#model{top:12%;width:104%}#dock{gap:2.35cqh}}
 @container (height < 540px){#dock{gap:1.8cqh}.bubble{font-size:12px}nav button{font-size:11px}#sheet{font-size:13px}}
-@media(max-width:650px) and (max-height:560px) and (orientation:portrait){main{width:100%;height:100dvh;border-radius:0}main:focus-within nav{display:none}#model{top:9%}}
+@media(max-width:650px) and (max-height:560px) and (orientation:portrait){main{width:100%;height:var(--app-h,100dvh);border-radius:0}main:focus-within nav{display:none}#model{top:9%}}
 @media(prefers-reduced-motion:reduce){#dust,.world:after{display:none}*{animation:none!important;transition:none!important}}
 #words{text-wrap:balance}
 .world,.room,#model,.shade{transition:filter 1.25s,opacity 1s}
@@ -104,7 +115,7 @@ h2{font-size:1.25em;margin:0}
 .night .shade{background:linear-gradient(#38255e17,#35227e24 50%,#210f39df)}
 .night #dust{filter:drop-shadow(0 0 5px #ffe2ab)}
 @media(max-aspect-ratio:1/2){#model{width:max(110%,57.9cqh);top:14.8%}}
-@media(max-width:650px) and (max-height:560px) and (orientation:landscape){main:has(input:focus){width:100vw;height:100dvh;border-radius:0}main:has(input:focus) nav,main:has(input:focus) header{display:none}main:has(input:focus) #model{width:66cqh;top:4%}}
+@media(max-width:650px) and (max-height:560px) and (orientation:landscape){main:has(input:focus){width:100vw;height:var(--app-h,100dvh);border-radius:0}main:has(input:focus) nav,main:has(input:focus) header{display:none}main:has(input:focus) #model{width:66cqh;top:4%}}
 
 /* The bed is the common ground plane for the cat, toy and contact shadow. */
 #kitten,.catOnly,.cat .humanOnly,.cat #model{display:none}

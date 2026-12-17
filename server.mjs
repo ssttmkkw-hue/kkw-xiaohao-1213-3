@@ -22,7 +22,7 @@ const online=!!(gateway||endpoint)&&models.length>0;
 let lastModel=models[0]||null;
 const ttsDir=fileURLToPath(new URL('.cache/tts/',import.meta.url));
 
-const allowed=['index.html','style.css','art.js','rig.js','cat.js','app.js','chat.js','voice.js','sw.js','manifest.webmanifest',
+const allowed=['index.html','style.css','art.js','rig.js','cat.js','app.js','chat.js','voice.js','screen.js','sw.js','manifest.webmanifest',
   'assets/mian.webp','assets/smile.webp','assets/icons.webp','assets/room.webp','assets/kitty.webp','assets/purr.webp',
   'assets/nap.webp','assets/bed.webp','assets/catch.webp','assets/toys.webp','assets/icon-192.png','assets/icon-512.png',
   'assets/voice/index.json','dev/meow.html'];

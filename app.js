@@ -6,6 +6,8 @@ const icons={
   menu:'<rect x="3" y="3" width="7" height="7" rx="2.3"/><rect x="14" y="3" width="7" height="7" rx="2.3"/><rect x="3" y="14" width="7" height="7" rx="2.3"/><rect x="14" y="14" width="7" height="7" rx="2.3"/>',
   expand:'<path d="M4 9V6q0-2 2-2h3m6 0h3q2 0 2 2v3m0 6v3q0 2-2 2h-3m-6 0H6q-2 0-2-2v-3"/>',
   shrink:'<path d="M3 9h6V3m6 0v6h6m0 6h-6v6M9 21v-6H3"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.9"/><path d="M4 20 20 4"/>',
+  rotate:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/><path d="M20.5 9.5a8.5 8.5 0 0 0-3-5m-14 10a8.5 8.5 0 0 0 3 5M17.5 2v2.5H20M6.5 22v-2.5H4" stroke-width="1.4"/>',
   voice:'<path stroke-width="2.7" d="M3 10v4m4.5-7v10M12 3v18m4.5-14v10m4.5-7v4"/>',
   chat:'<path d="M5 18C-1 13 2 3 12 3c12 0 14 17 0 17q-2 0-4-.6l-4 1.4z"/><path stroke-width="2.7" d="M8 11.7h.1m3.9 0h.1m3.9 0h.1"/>',
   send:'<path d="M2 10.5 21 3l-7 19-3.6-8.4z" fill="currentColor"/><path d="m10 14 6.8-6.7" stroke="#f584a3" stroke-width="1.45"/>',
@@ -19,7 +21,7 @@ const icons={
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 all('[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i));
 const human=character(),home=$('#home'),details=$('#details'),veil=$('.veil'),touch=$('#touch'),field=$('#message');
-const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0,0,0],nickname:'',favorite:'',notes:[],lastSeen:0,day:'',earned:0,giftDay:{},capped:'',track:0};
+const data={full:true,cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0,0,0],nickname:'',favorite:'',notes:[],lastSeen:0,day:'',earned:0,giftDay:{},capped:'',track:0};
 try{Object.assign(data,JSON.parse(localStorage.getItem('mian.v1')))}catch{}
 while(data.gifts.length<5)data.gifts.push(0);
 const kitten=kittenRig();
@@ -312,6 +314,7 @@ const gifts=[
   ['musicbox','音乐盒','拧一圈发条，就是我们俩的曲子了 ♡',5]
 ];
 const settings={sound:'互动音效',read:'自动朗读',dust:'星光粒子',night:'月光模式'};
+if(typeof screenFit==='object'&&screenFit.phone&&screenFit.canFull&&!screenFit.standalone)settings.full='点一下就全屏';
 let returnFocus,remote=false,remoteModel='';
 function closeSheet(){
   veil.hidden=true;
