@@ -8,3 +8,4 @@ Thumbs.db
 
 # Portable single-file build. Generate with: node build.mjs
 绵绵.html
+.cache/

@@ -1,7 +1,7 @@
 'use strict';
 // The portable single file has no server behind it, even when it is hosted somewhere.
 if(!window.PORTABLE&&location.protocol.startsWith('http')){
-  fetch('/api/status').then(r=>r.json()).then(r=>remote=!!r.online).catch(()=>{});
+  fetch('/api/status').then(r=>r.json()).then(r=>{remote=!!r.online;remoteModel=r.model||'';ttsOnline=!!r.tts}).catch(()=>{});
 }
 const LOVE=/想你|爱你|喜欢你|想绵绵|我爱绵绵/,LOW=/不开心|不高兴|难过|伤心|哭|委屈|孤独|寂寞|焦虑|好烦|生气|压力|失落|糟糕|崩溃|想放弃/;
 // Pick up a nickname or a favourite thing. Runs in both local and online modes, so memory works either way.
@@ -66,7 +66,13 @@ function respond(s,prev='',learned=''){
 // What the online model should know about this user. The server turns it into the system prompt.
 function memory(){
   const days=Math.max(1,Math.floor((Date.now()-data.since)/864e5)+1);
-  return {nickname:data.nickname,favorite:data.favorite,level:level(),days,hour:new Date().getHours()};
+  return {nickname:data.nickname,favorite:data.favorite,notes:data.notes,level:level(),days,hour:new Date().getHours()};
+}
+// Keep up to 12 facts the online model picked up, newest last, without near-duplicates.
+function remember(note){
+  note=String(note||'').replace(/^(用户|你)/,'TA').trim();
+  if(note.length<3||data.notes.some(n=>n===note||n.includes(note)||note.includes(n)))return;
+  data.notes=[...data.notes,note].slice(-12);save();
 }
 let waiting=false;
 $('#form').onsubmit=async e=>{
@@ -81,15 +87,17 @@ $('#form').onsubmit=async e=>{
   addLog('user',s);waiting=true;
   const learned=learn(s);
   $('#words').textContent='让我想想…';
-  let reply;
+  let reply,act;
   if(remote){
     try{
       const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cat:data.cat,log:data.history.slice(-16),memory:memory()}),signal:AbortSignal.timeout(18000)});
       if(!r.ok)throw Error();
-      reply=(await r.json()).reply;
+      const out=await r.json();
+      reply=out.reply;act=out.act;remember(out.note);if(out.model)remoteModel=out.model;
     }catch{toast('连接失败，本次使用本地回应',2600)}
   }else await new Promise(done=>setTimeout(done,420));
   waiting=false;
   if(data.cat){kitten.play(false);kitten.setRest(false)}
-  say(reply||respond(s,prev,learned),data.cat&&/摸摸|摸头|撸猫/.test(s)?'pet':/抱|爱你|喜欢你|想你|晚安/.test(s)?'hug':/开心|棒|你好|喜欢/.test(s)?'cheek':'talk',2,80,46);
+  if(!reply)act=null;
+  say(reply||respond(s,prev,learned),act||(data.cat&&/摸摸|摸头|撸猫/.test(s)?'pet':/抱|爱你|喜欢你|想你|晚安/.test(s)?'hug':/开心|棒|你好|喜欢/.test(s)?'cheek':'talk'),2,80,46);
 };

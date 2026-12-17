@@ -156,7 +156,7 @@ function character(){
   const model=document.querySelector('#model'),canvas=model.querySelector('canvas'),base=model.querySelector('img'),smile=new Image();
   const home=document.querySelector('main');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let draw,then=0,tx=0,ty=0,lastLook=0,act='',start=-10,end=-10,speech=0,blinkAt=performance.now()/1000+2,earAt=performance.now()/1000+1.6,earSide=1;
+  let draw,then=0,tx=0,ty=0,lastLook=0,act='',start=-10,end=-10,speech=0,speechMeter=null,blinkAt=performance.now()/1000+2,earAt=performance.now()/1000+1.6,earSide=1;
   const sin=Math.sin,now=()=>performance.now()/1000,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(x,l));
   const springs={};
   let glanceAt=now()+2.7,glanceX=-.59,glanceY=-.24,touchSide=-1;
@@ -209,7 +209,8 @@ function character(){
     const buzz=age>0?Math.exp(-age*2)*sin(22*age):0;
     const shut=clamp(Math.max(blink,pet*1.3,hug*1.4,joy*1.4,feed*1.1,ear*.35));
     const speaking=t<speech;
-    const talk=speaking?(.14+.6*Math.abs(sin(t*14))*(.7+.3*sin(t*5))):0;
+    // With real audio the mouth follows its loudness; otherwise a speaking rhythm.
+    const talk=speaking?(speechMeter?Math.min(.8,speechMeter()*.9):.14+.6*Math.abs(sin(t*14))*(.7+.3*sin(t*5))):0;
     const mouth=spring("lip",Math.max(talk,joy*.94,feed*(.53+.44*sin(age*10)),cheek*.48,ear*.56),32);
     // A deliberate approach only during interactions. Breathing never scales the body.
     const zoom=spring('zoom',rest*(hug*(.175-.09*narrow)+pet*.043+cheek*.065+joy*.034),7,.84);
@@ -275,6 +276,6 @@ function character(){
       act=k;start=t;end=t+duration;
     },
     release(){if(act==='pet'&&end===Infinity)end=now()+.7},
-    speak(seconds){speech=now()+seconds}
+    speak(seconds,meter=null){speech=now()+seconds;speechMeter=meter}
   };
 }

@@ -19,7 +19,7 @@ const icons={
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 all('[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i));
 const human=character(),home=$('#home'),details=$('#details'),veil=$('.veil'),touch=$('#touch'),field=$('#message');
-const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0,0,0],nickname:'',favorite:'',lastSeen:0,day:'',earned:0,giftDay:{},capped:'',track:0};
+const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0,0,0],nickname:'',favorite:'',notes:[],lastSeen:0,day:'',earned:0,giftDay:{},capped:'',track:0};
 try{Object.assign(data,JSON.parse(localStorage.getItem('mian.v1')))}catch{}
 while(data.gifts.length<5)data.gifts.push(0);
 const kitten=kittenRig();
@@ -169,23 +169,44 @@ $('#music').onclick=()=>{
   if(music){schedule();musicTimer=setInterval(schedule,100)}
   toast(music?'正在播放 · '+tracks[data.track].name:'音乐已关闭');
 };
-let utter;
+let utter,reading=0;
 function quiet(){
+  reading++;
   if(utter){utter.onend=utter.onerror=null;speechSynthesis.cancel();utter=null}
+  if(typeof stopVoice==='function')stopVoice();
   $('#speak').classList.remove('active');rig.speak(0);
 }
-function read(){
-  if(utter)return quiet();
-  if(!window.speechSynthesis)return toast('浏览器暂不支持朗读');
-  const u=utter=new SpeechSynthesisUtterance($('#words').textContent.replace(/[♡～]/g,' '));
+// Voice the line in the bubble (voice.js). The cat meows; the human plays a recorded clip,
+// a live TTS clip from the server, or falls back to the browser's speech synthesis.
+async function read(act='talk'){
+  if($('#speak').classList.contains('active'))return quiet();
+  const text=$('#words').textContent,id=++reading;
+  const done=()=>{if(id===reading)quiet()};
+  $('#speak').classList.add('active');
+  if(data.cat){
+    const d=catVoice(text,act);
+    if(!d)return done();
+    rig.speak(d,mouthLevel);setTimeout(done,d*1000+150);
+    return;
+  }
+  try{
+    const d=await humanVoice(text);
+    if(id!==reading){stopVoice();return}
+    if(d){rig.speak(d+.3,mouthLevel);player.onended=done;return}
+  }catch{if(id!==reading)return}
+  browserVoice(text,id);
+}
+function browserVoice(text,id){
+  if(!window.speechSynthesis){quiet();return toast('浏览器暂不支持朗读')}
+  const u=utter=new SpeechSynthesisUtterance(text.replace(/[♡～]/g,' '));
   u.lang='zh-CN';u.rate=1.04;u.pitch=1.16;
   const voices=speechSynthesis.getVoices().filter(v=>/^zh[-_]CN/i.test(v.lang));
   u.voice=voices.find(v=>/Xiaoxiao|Xiaoyi|Huihui|Tingting|女/i.test(v.name))||voices[0]||null;
-  u.onstart=()=>rig.speak(50);
-  u.onend=()=>quiet();u.onerror=()=>{quiet();toast('没有可用的中文语音')};
-  $('#speak').classList.add('active');speechSynthesis.speak(u);
+  u.onstart=()=>{if(id===reading)rig.speak(50)};
+  u.onend=()=>{if(id===reading)quiet()};u.onerror=()=>{if(id===reading){quiet();toast('没有可用的中文语音')}};
+  speechSynthesis.speak(u);
 }
-$('#speak').onclick=read;
+$('#speak').onclick=()=>read();
 function addLog(role,text){data.history.push({role,text});data.history=data.history.slice(-100);save()}
 function say(text,act='talk',points=1,x,y){
   quiet();
@@ -193,7 +214,8 @@ function say(text,act='talk',points=1,x,y){
   $('.bubble').animate([{transform:'translateY(5px) scale(.97)'},{transform:'none'}],{duration:280});
   rig.react(act,act==='hug'?3:act==='talk'?1:2.2,x);
   rig.speak(Math.min(3.4,text.length*.115));
-  if(data.read)read();
+  // The cat answers every line with a meow (unless she is already purring); the human speaks when auto-read is on.
+  if(data.cat?(data.sound||data.read)&&performance.now()>purrUntil:data.read)read(act);
   if(points){
     const before=level();
     const got=gain(points);
@@ -290,7 +312,7 @@ const gifts=[
   ['musicbox','音乐盒','拧一圈发条，就是我们俩的曲子了 ♡',5]
 ];
 const settings={sound:'互动音效',read:'自动朗读',dust:'星光粒子',night:'月光模式'};
-let returnFocus,remote=false;
+let returnFocus,remote=false,remoteModel='';
 function closeSheet(){
   veil.hidden=true;
   for(const el of [$('header'),$('#dock'),touch])el.inert=false;
@@ -308,7 +330,7 @@ function sheet(page){
       row.lastChild.onclick=()=>{data[k]=!data[k];row.lastChild.setAttribute('aria-checked',data[k]);render();if(k==='sound')chime();if(k==='read')data[k]?read():quiet()};
       details.append(row);
     }
-    details.insertAdjacentHTML('beforeend','<p class="note">'+(data.cat?'摸摸耳朵、尾巴或爪子。点「玩耍」后，在床铺上拖动或抛出毛线球。':'轻点耳朵、脸颊和铃铛，或滑动摸摸头。')+'<br>对话模式 · '+(remote?'在线模型':'本地互动')+'　记录保存在本机</p>');
+    details.insertAdjacentHTML('beforeend','<p class="note">'+(data.cat?'摸摸耳朵、尾巴或爪子。点「玩耍」后，在床铺上拖动或抛出毛线球。':'轻点耳朵、脸颊和铃铛，或滑动摸摸头。')+'<br>对话 · '+(remote?'在线模型 '+remoteModel:'本地预设')+'<br>语音 · '+(data.cat?'合成猫叫':ttsOnline?'预录台词 + 在线合成':voiceIndex?'预录台词 + 浏览器朗读':'浏览器朗读')+'<br>记录保存在本机</p>');
   }
   if(page==='history'){
     for(const msg of data.history.length?data.history:[{text:intro}]){
@@ -334,7 +356,7 @@ function sheet(page){
   if(page==='profile'){
     const days=Math.max(1,Math.floor((Date.now()-data.since)/86400000)+1);
     rollDay();
-    const up=nextUnlock(),memo=[data.nickname&&'叫你「'+data.nickname+'」',data.favorite&&'你喜欢'+data.favorite].filter(Boolean).join('，');
+    const up=nextUnlock(),memo=[data.nickname&&'叫你「'+data.nickname+'」',data.favorite&&'你喜欢'+data.favorite,...data.notes.slice(-6).map(n=>n.replace(/^TA/,'你'))].filter(Boolean).join('；');
     details.innerHTML='<div class="bio"><div class="avatar"></div><div>绵绵　♡ Lv.'+level()+'<br>我们相遇的第 '+days+' 天</div></div><p>亲密度　'+data.points%100+' / 100</p><div class="meter"><span style="width:'+data.points%100+'%"></span></div>'
       +'<p class="note">今天已获得 '+data.earned+' / '+DAILY+' 点'+(up?'<br>Lv.'+up[0]+' 解锁：'+up[2]:'')+'</p>'
       +'<p class="note">喜欢草莓蛋糕、雨天的被窝，还有你摸我耳朵时，故意放轻的手。<br>收到的礼物　'+data.gifts.reduce((a,b)=>a+b,0)+' 份'+(memo?'<br>我记得：'+memo:'')+'</p>'
@@ -402,8 +424,7 @@ function catAct(k,x=82,y=45){
   if(k==='play'){
     const on=!kitten.playing;
     kitten.play(on);
-    chime(on?[76,81,88]:[79,74]);
-    say(on?'拖动毛线球试试，看我能不能抓到！':'好啦，毛线球留到下次再玩。',on?'talk':'pet',0);
+    say(on?'拖动毛线球试试，看我能不能抓到！':'好啦，毛线球留到下次再玩。',on?'play':'talk',0);
     return;
   }
   if(kitten.resting){
@@ -412,7 +433,7 @@ function catAct(k,x=82,y=45){
   }
   kitten.play(false);
   if(k==='pet'||k==='hug')purr();
-  else chime(k==='bell'?[88,95,100,95]:k==='paw'?[83,88]:[79,84]);
+  else if(k==='bell')chime([88,95,100,95]);  // the other touches get a meow from say()
   say(next('cat-'+k,pool(catLines,catLinesPlus,k)),k,3,x,y);
   if(k==='fish'){
     const bowl=document.createElement('div');

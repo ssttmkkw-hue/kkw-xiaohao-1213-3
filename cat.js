@@ -98,7 +98,7 @@ function kittenRig(){
   const now=()=>performance.now()/1000,sin=Math.sin,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const states={};
-  let dt=0,draw,prev=0,lookX=0,lookY=0,attention=0,action='',started=-5,until=-4,voice=0;
+  let dt=0,draw,prev=0,lookX=0,lookY=0,attention=0,action='',started=-5,until=-4,voice=0,voiceMeter=null;
   let blink=now()+2,ear=now()+2.8,side=1,touchSide=-1,resting=false,playing=false,holding=false,idle=now(),rub=false;
   let x=.22,y=.43,vx=0,vy=0,hit=-10,throws=0,lastMove=0,windup=0;
   let pawX=.3,pawY=.38;
@@ -241,7 +241,7 @@ function kittenRig(){
     const tilt=spring('yaw',r*gx*.219,9);
     const ring=spring('bell',r*(-lean*135+(age<1.7?sin(age*21)*Math.exp(-age*2.3)*(action==='bell'?44:12):0)),20,.43);
     const happy=clamp(love+feed+tickle+wink);
-    const open=spring('open',Math.max(t<voice?(.19+.58*Math.abs(sin(t*12))):0,love*.55,feed*(.45+.46*sin(age*10)),val('talk')*.32),28);
+    const open=spring('open',Math.max(t<voice?(voiceMeter?Math.min(.85,voiceMeter()):.19+.58*Math.abs(sin(t*12))):0,love*.55,feed*(.45+.46*sin(age*10)),val('talk')*.32),28);
     const earL=(side<0?flick:0)+tickle*(touchSide<0?1:.22)+.45*love;
     const earR=(side>0?flick:0)+tickle*(touchSide>0?1:.22)+.4*love;
     const state={
@@ -267,6 +267,6 @@ function kittenRig(){
     get playing(){return playing},get resting(){return resting},
     stroke(){rub=true;idle=now()},
     throwBall(){throws=0;release()},
-    speak(s){voice=now()+s}
+    speak(s,meter=null){voice=now()+s;voiceMeter=meter}
   };
 }
