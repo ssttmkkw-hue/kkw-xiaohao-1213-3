@@ -3,7 +3,7 @@
 function makeRenderer(canvas,base,smile,cat=null) {
   const gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:false});
   if(!gl) return null;
-  const prog=gl.createProgram();
+  const prog=gl.createProgram(),H=ART.human;
   function compile(type,src){
     const s=gl.createShader(type);
     gl.shaderSource(s,src);gl.compileShader(s);
@@ -36,12 +36,12 @@ function makeRenderer(canvas,base,smile,cat=null) {
     // Ellipsoid relief and a smaller ridge for the bridge of the nose.
     float z=150.*bell(p,vec2(522.,416.),vec2(241.,307.))+
       39.*bell(p,vec2(535.,500.),vec2(70.,88.))-38.*lock;
-    vec3 v=vec3(p-vec2(530.,645.),z);
+    vec3 v=vec3(p-${glslVec(H.neck)},z);
     float yaw=pose.x*head,pitch=pose.y*head,roll=pose.z*head;
     v.xz=mat2(cos(yaw),-sin(yaw),sin(yaw),cos(yaw))*v.xz;
     v.yz=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*v.yz;
     v.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*v.xy;
-    p=v.xy+vec2(530.,645.);
+    p=v.xy+${glslVec(H.neck)};
     p+=vec2(pose.w*head,head*motion.y-2.25*breath);
     // On narrow screens, let the ears flick upward with less sideways travel.
     p+=twitch*vec2(side*(44.-28.*motion.w),24.);
@@ -49,9 +49,9 @@ function makeRenderer(canvas,base,smile,cat=null) {
     p.x+=lock*(hair.x+wave*6.+2.*sin(time*1.7+pos.x*.031));
     p.y+=lock*(hair.y+2.8*wave);
     // Front locks, the charm on the bow, and the bell each have their own pivot.
-    p.x+=bell(pos,vec2(452.,330.),vec2(130.,130.))*(hair.x*.32+2.*wave);
-    p.x+=bell(pos,vec2(817.,414.),vec2(41.,103.))*(hair.x*.6+4.*sin(time*2.5));
-    float charm=bell(pos,vec2(557.,765.),vec2(48.,51.));
+    p.x+=bell(pos,${glslVec(H.frontLock)},vec2(130.,130.))*(hair.x*.32+2.*wave);
+    p.x+=bell(pos,${glslVec(H.bowCharm)},vec2(41.,103.))*(hair.x*.6+4.*sin(time*2.5));
+    float charm=bell(pos,${glslVec(H.bell)},vec2(48.,51.));
     p+=charm*vec2(motion.z,-.12*abs(motion.z));
     float perspective=3600./(3600.-(v.z-z));
     p=(p-vec2(512.,498.))*perspective+vec2(512.,498.);
@@ -70,8 +70,8 @@ function makeRenderer(canvas,base,smile,cat=null) {
     return 1.-smoothstep(.62,1.,length(d/r));
   }
   void main(){
-    bool left=uv.x<516.;
-    vec2 iris=left?vec2(420.,446.):vec2(624.,416.);
+    bool left=uv.x<${H.eyeSplit.toFixed(1)};
+    vec2 iris=left?${glslVec(H.eyeL)}:${glslVec(H.eyeR)};
     vec2 d=uv-iris;
     d.y+=d.x*.15;
     float blink=left?face.z:face.w;
@@ -89,20 +89,20 @@ function makeRenderer(canvas,base,smile,cat=null) {
       vec2 spark=d-face.xy-vec2(8.,-9.);
       col.rgb+=vec3(1.,.94,.97)*oval(spark,vec2(4.3))*(1.-blink)*(.22+.17*sin(time*3.5));
     }
-    vec2 mouth=uv-vec2(541.,569.);
+    vec2 mouth=uv-${glslVec(H.mouth)};
     mouth.y+=mouth.x*.135;
     float lips=oval(mouth,vec2(72.,54.));
     if(lips>0. && mood.x>.015){
       vec2 q=uv;
       q.y+=mouth.y*min(1.9,1./max(.2,mood.x)-1.);
       q.x+=mouth.x*(1.-mood.x)*.23;
-      float open=oval(vec2(mouth.x,q.y-569.+mouth.x*.135),vec2(71.,52.));
+      float open=oval(vec2(mouth.x,q.y-${H.mouth[1].toFixed(1)}+mouth.x*.135),vec2(71.,52.));
       col=mix(col,texture2D(happy,q/size),open*smoothstep(.02,.26,mood.x));
     }
     vec2 cheek=(d-vec2(left?-9.:9.,62.))/vec2(53.,30.);
     float flush=exp(-dot(cheek,cheek));
     col.rgb=mix(col.rgb,vec3(1.,.32,.41),flush*mood.y*.165);
-    col.rgb+=vec3(1.,.84,.45)*mood.z*oval(uv-vec2(549.,741.),vec2(20.));
+    col.rgb+=vec3(1.,.84,.45)*mood.z*oval(uv-${glslVec(H.bellGlow)},vec2(20.));
     gl_FragColor=vec4(col.rgb,smoothstep(.025,.965,col.a));
   }`);
   gl.linkProgram(prog);
@@ -155,7 +155,6 @@ function blinkAmountAt(seconds){
 function character(){
   const model=document.querySelector('#model'),canvas=model.querySelector('canvas'),base=model.querySelector('img'),smile=new Image();
   const home=document.querySelector('main');
-  smile.src='assets/smile.png';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let draw,then=0,tx=0,ty=0,lastLook=0,act='',start=-10,end=-10,speech=0,blinkAt=performance.now()/1000+2,earAt=performance.now()/1000+1.6,earSide=1;
   const sin=Math.sin,now=()=>performance.now()/1000,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(x,l));
@@ -172,7 +171,10 @@ function character(){
   }
   function frame(ms){
     requestAnimationFrame(frame);
-    if(document.hidden||home.classList.contains('cat')||ms-then<15.8)return;
+    if(document.hidden||home.classList.contains('cat'))return;
+    // Full rate while she is reacting, following the pointer or talking. Half rate when idle saves battery.
+    const sec=ms*.001,busy=sec-lastLook<4||sec<end+1.5||sec<speech+.6;
+    if(ms-then<(busy?15.8:32))return;
     dt=Math.min(.045,(ms-then)/1000); then=ms;
     const t=ms*.001,age=t-start,rest=reduce?0:1;
     const strength=clamp(age*6)*clamp((end-t)*1.9);
@@ -245,7 +247,15 @@ function character(){
       size();new ResizeObserver(size).observe(model);
     }
   }
-  Promise.all([base.decode(),smile.decode()]).then(()=>{init();requestAnimationFrame(frame)}).catch(()=>model.classList.add('fallback'));
+  // Load the expression layer and start the rig only when this form is first needed.
+  let loading=null;
+  function load(){
+    if(!loading){
+      smile.src='assets/smile.webp';
+      loading=Promise.all([base.decode(),smile.decode()]).then(()=>{init();requestAnimationFrame(frame)}).catch(()=>model.classList.add('fallback'));
+    }
+    return loading;
+  }
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();draw=null;base.hidden=false});
   canvas.addEventListener("webglcontextrestored",()=>{base.src=base.dataset.original;base.decode().then(init)});
   home.addEventListener('pointermove',e=>{
@@ -256,6 +266,7 @@ function character(){
     lastLook=now();
   });
   return {
+    load,
     react(k,duration=2.2,x){
       const t=now();
       touchSide=x>50?1:-1;

@@ -1,5 +1,6 @@
 'use strict';
 // Texture coordinates in the 1254px sitting pose. Additional canvas margin for ears and jumps.
+const CAT_ART=ART.cat;
 const catVertex=`
 precision highp float;
 attribute vec2 pos;
@@ -14,38 +15,38 @@ void main(){
   float breath=motion.x;
   if(mood.w>.5){
     p.y=1254.-(1254.-p.y)*.667;
-    float ribs=weight((p-vec2(451.,745.))/vec2(410.,348.));
-    float tip=weight((p-vec2(790.,483.))/vec2(100.,152.));
+    float ribs=weight((p-${glslVec(CAT_ART.napBody)})/vec2(410.,348.));
+    float tip=weight((p-${glslVec(CAT_ART.napTailTip)})/vec2(100.,152.));
     p.y-=10.*ribs*breath;
     p+=tip*vec2(-18.,12.)*hair.x;
-    p.y-=3.*breath*weight((p-vec2(840.,805.))/vec2(369.,243.));
+    p.y-=3.*breath*weight((p-${glslVec(CAT_ART.napHead)})/vec2(369.,243.));
   }else{
     float side=sign(p.x-715.);
     float tail=(1.-smoothstep(220.,337.,p.x)) * smoothstep(330.,459.,p.y);
     float head=(1.-smoothstep(615.,892.,p.y))*(1.-tail);
     float ears=(1.-smoothstep(0.,292.,p.y))*smoothstep(150.,347.,abs(p.x-710.));
     float twitch=(side<0.?hair.x:hair.y)*ears;
-    vec3 v=vec3(p-vec2(717.,683.),0.);
+    vec3 v=vec3(p-${glslVec(CAT_ART.neck)},0.);
     v.z=224.*weight((p-vec2(721.,411.))/vec2(395.,329.))+65.*weight((p-vec2(725.,526.))/vec2(85.,72.));
     float z0=v.z;
     v.xz=rotation(-pose.x*head)*v.xz;
     v.yz=rotation(-pose.y*head)*v.yz;
     v.xy=rotation(pose.z*head)*v.xy;
-    p=vec2(717.,683.)+v.xy*2600./(2600.-(v.z-z0));
+    p=${glslVec(CAT_ART.neck)}+v.xy*2600./(2600.-(v.z-z0));
     // Keep the paws planted. Carry the head and ruff together on each breath.
     p.y+=head*pose.w-4.8*breath*(1.-smoothstep(725.,1140.,pos.y))*(1.-tail);
     p+=vec2(side*66.,49.)*twitch;
     // Articulated plume. Each point follows the base with a delay proportional to arclength.
     float u=clamp((1190.-pos.y)/760.,0.,1.);
     float angle=(hair.z+.052*sin(time*2.4-u*2.))*tail*u;
-    p=vec2(295.,1152.)+rotation(angle)*(p-vec2(295.,1152.));
+    p=${glslVec(CAT_ART.tailBase)}+rotation(angle)*(p-${glslVec(CAT_ART.tailBase)});
     p.y+=tail*u*20.*hair.z;
-    float bell=weight((pos-vec2(731.,788.))/vec2(122.,111.));
+    float bell=weight((pos-${glslVec(CAT_ART.bell)})/vec2(122.,111.));
     p+=vec2(hair.w,-.12*abs(hair.w))*bell;
-    p.x+=hair.w*.53*weight((pos-vec2(1007.,415.))/vec2(54.,112.));
-    p+=vec2(24.,-28.)*motion.z*weight((pos-vec2(326.,567.))/vec2(150.,170.));
-    p.y-=20.*(max(0.,motion.w)*weight((pos-vec2(801.,1207.))/vec2(72.,148.))
-             +max(0.,-motion.w)*weight((pos-vec2(619.,1207.))/vec2(72.,148.)));
+    p.x+=hair.w*.53*weight((pos-${glslVec(CAT_ART.bow)})/vec2(54.,112.));
+    p+=vec2(24.,-28.)*motion.z*weight((pos-${glslVec(CAT_ART.swatPaw)})/vec2(150.,170.));
+    p.y-=20.*(max(0.,motion.w)*weight((pos-${glslVec(CAT_ART.pawR)})/vec2(72.,148.))
+             +max(0.,-motion.w)*weight((pos-${glslVec(CAT_ART.pawL)})/vec2(72.,148.)));
   }
   gl_Position=vec4((p.x-627.)/777.48,(627.-p.y)/777.48,0.,1.);
 }`;
@@ -62,8 +63,8 @@ void main(){
   if(mood.w>.5){
     col=texture2D(asleep,uv/size);
   }else{
-    bool left=uv.x<720.;
-    vec2 d=uv-(left?vec2(582.,479.):vec2(860.,471.));
+    bool left=uv.x<${CAT_ART.eyeSplit.toFixed(1)};
+    vec2 d=uv-(left?${glslVec(CAT_ART.eyeL)}:${glslVec(CAT_ART.eyeR)});
     float blink=left?face.z:face.w;
     float lid=region(d,vec2(171.,135.));
     float gaze=region(d,vec2(78.,73.));
@@ -77,11 +78,11 @@ void main(){
       float gleam=region(d-face.xy-vec2(15.,-32.),vec2(23.));
       col.rgb+=vec3(.13,.18,.22)*gleam*(1.-blink)*(.55+.45*sin(time*4.));
     }
-    vec2 lips=uv-vec2(725.,570.);
+    vec2 lips=uv-${glslVec(CAT_ART.mouth)};
     if(abs(lips.x)<84. && abs(lips.y)<87. && mood.x>.01 && mood.z<.05){
       vec2 q=uv;
       q.y+=max(-5.,lips.y)*min(2.,1./max(.05,mood.x)-1.);
-      float open=region(q-vec2(725.,591.),vec2(80.,71.))*smoothstep(.04,.25,mood.x);
+      float open=region(q-${glslVec(CAT_ART.mouthOpen)},vec2(80.,71.))*smoothstep(.04,.25,mood.x);
       col=mix(col,texture2D(happy,q/size),open);
     }
     vec2 cheek=(d-vec2(left?-20.:20.,102.))/vec2(80.,37.);
@@ -92,8 +93,8 @@ void main(){
 
 function kittenRig(){
   const el=$('#kitten'), canvas=$('#catCanvas'),still=$('.catStill'),shadow=$('.ground'),ball=$('#ball');
-  const urls=['assets/kitty.png','assets/purr.png','assets/catch.png','assets/nap.png'];
-  const images=urls.map(url=>{const img=new Image();img.src=url;return img});
+  const urls=['assets/kitty.webp','assets/purr.webp','assets/catch.webp','assets/nap.webp'];
+  const images=urls.map(()=>new Image());
   const now=()=>performance.now()/1000,sin=Math.sin,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const states={};
@@ -107,7 +108,15 @@ function kittenRig(){
     try{draw=makeRenderer(canvas,null,null,config)}catch(e){console.warn(e)}
     still.hidden=!!draw;
   }
-  const ready=Promise.all(images.map(img=>img.decode())).then(init).catch(()=>toast('猫咪素材加载失败，请刷新重试'));
+  // Load the poses only when the cat form is first needed.
+  let ready=null;
+  function load(){
+    if(!ready){
+      images.forEach((img,i)=>img.src=urls[i]);
+      ready=Promise.all(images.map(img=>img.decode())).then(()=>{init();requestAnimationFrame(frame)}).catch(()=>toast('猫咪素材加载失败，请刷新重试'));
+    }
+    return ready;
+  }
   function size(){
     if(!el.offsetWidth)return;
     canvas.width=canvas.height=Math.min(1296,Math.round(el.offsetWidth*1.24*Math.max(2,devicePixelRatio)));
@@ -198,7 +207,10 @@ function kittenRig(){
   }
   function frame(ms){
     requestAnimationFrame(frame);
-    if(!data.cat||document.hidden||ms-prev<(resting?32:15.8))return;
+    if(!data.cat||document.hidden)return;
+    // Full rate while playing, being touched or talking. Half rate when resting or idle.
+    const sec=ms*.001,busy=!resting&&(playing||rub||sec<until+1.5||sec<voice+.6||sec<attention);
+    if(ms-prev<(busy?15.8:32))return;
     dt=Math.min((ms-prev)/1000,.045);prev=ms;
     const t=ms*.001,age=t-started,r=reduced?0:1;
     windup=0;
@@ -251,8 +263,7 @@ function kittenRig(){
       still.style.transform=transform+' rotate('+(resting?0:lean)+'rad)';
     }
   }
-  ready.then(()=>requestAnimationFrame(frame));
-  return {ready,react,play,setRest,moveBall,release,
+  return {load,react,play,setRest,moveBall,release,
     get playing(){return playing},get resting(){return resting},
     stroke(){rub=true;idle=now()},
     throwBall(){throws=0;release()},

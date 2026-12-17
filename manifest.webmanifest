@@ -1,0 +1,16 @@
+{
+  "name": "绵绵 · 星月小屋",
+  "short_name": "绵绵",
+  "description": "猫耳女生和银白小猫，两种形态的陪伴小屋。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#372847",
+  "theme_color": "#382c58",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

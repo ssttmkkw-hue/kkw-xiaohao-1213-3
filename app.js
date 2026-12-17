@@ -12,28 +12,83 @@ const icons={
   close:'<path d="M6 6l12 12M6 18 18 6"/>',
   star:'<path fill="#ffdfa4" stroke="#dfa063" d="m12 2 3.3 6.5 7.2 1-5.2 5 1.2 7-6.5-3.3-6.5 3.3 1.2-7-5.2-5 7.2-1Z"/>',
   flower:'<path fill="#ffbbcb" d="M8.2 7a4 4 0 1 1 7.6 0c5.6-2 8.8 5.6 3.1 7.4 3.4 5.2-3.9 9.1-6.9 4-3 5.1-10.3 1.2-6.9-4C-.6 12.6 2.6 5 8.2 7Z"/><circle cx="12" cy="12" r="3" fill="#ffedb5"/>',
-  moon:'<path fill="#ddcdff" stroke="#ad89d3" d="M20.9 15A9.6 9.6 0 0 1 9 3.1 9.6 9.6 0 1 0 20.9 15Z"/>'
+  moon:'<path fill="#ddcdff" stroke="#ad89d3" d="M20.9 15A9.6 9.6 0 0 1 9 3.1 9.6 9.6 0 1 0 20.9 15Z"/>',
+  letter:'<rect x="2.5" y="5.5" width="19" height="13.5" rx="2" fill="#fff3e6" stroke="#d98aa6"/><path stroke="#d98aa6" d="m3 6.5 9 6.5 9-6.5"/><path fill="#ff8fab" stroke="none" d="M12 18s-2.6-1.5-2.6-3.1c0-1.5 1.8-1.9 2.6-.7.8-1.2 2.6-.8 2.6.7 0 1.6-2.6 3.1-2.6 3.1"/>',
+  musicbox:'<path fill="#ffe9c9" stroke="#c98b5a" d="M3 11 6 7h12l3 4"/><rect x="3" y="11" width="18" height="9.5" rx="2" fill="#ffd9a8" stroke="#c98b5a"/><path stroke="#c98b5a" d="M12 7V3.2l3 1.3"/><circle cx="12" cy="15.7" r="2" fill="#ff8fab" stroke="none"/>'
 };
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 all('[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i));
 const human=character(),home=$('#home'),details=$('#details'),veil=$('.veil'),touch=$('#touch'),field=$('#message');
-const humanGreeting=$('#words').textContent;
-const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0],nickname:'',favorite:''};
+const data={cat:true,points:36,history:[],since:Date.now(),sound:true,read:false,dust:true,night:false,gifts:[0,0,0,0,0],nickname:'',favorite:'',lastSeen:0,day:'',earned:0,giftDay:{},capped:'',track:0};
 try{Object.assign(data,JSON.parse(localStorage.getItem('mian.v1')))}catch{}
+while(data.gifts.length<5)data.gifts.push(0);
 const kitten=kittenRig();
 let rig=data.cat?kitten:human;
-const catGreeting='喵～ 今天想做你怀里的小猫。';
-const intro=data.cat?catGreeting:humanGreeting;
+
+// Greet by the time of day and by how long it has been since the last visit.
+const today=()=>new Date().toLocaleDateString('sv');
+const pick=list=>list[Math.floor(Math.random()*list.length)];
+function greeting(){
+  const name=data.nickname,away=data.lastSeen?(Date.now()-data.lastSeen)/864e5:0,h=new Date().getHours();
+  // Saves from before lastSeen existed still have history, so only a truly empty save is a first meeting.
+  if(!data.lastSeen&&!data.history.length)return data.cat?'喵～ 你好呀，我是绵绵。摸摸我的耳朵试试？':'你来啦～ 我是绵绵，以后这间小屋就是我们俩的啦。';
+  if(away>=3)return data.cat?'喵呜！'+(name||'你')+'终于回来了，我在门口蹲了好几天。':'好久不见……'+(name?name+'，':'')+'我每天都在窗边等你。';
+  const slot=h<5||h>=23?'late':h<10?'morning':h<14?'noon':h<18?'afternoon':'evening';
+  return pick({
+    human:{
+      morning:['早安～ 今天第一眼看见的是你，真好。','早呀！昨晚有没有梦到我？','早上好～ 记得吃早饭，不许空着肚子出门。'],
+      noon:['午饭吃了吗？不许随便对付一口喔。','中午好～ 偷偷休息一会儿吧，我帮你看着时间。'],
+      afternoon:['你回来啦～ 我刚刚还在想你呢 ♡','下午容易犯困呢，要不要靠着我眯一下？'],
+      evening:['晚上好～ 今天辛苦啦，来，坐我旁边。','你回来啦，今晚的月亮也在等你。'+(name?'对吧，'+name+'？':'')],
+      late:['这么晚还没睡？那我陪你一会儿，就一会儿喔。','夜深啦……悄悄说，我也睡不着。']
+    },
+    cat:{
+      morning:['喵～ 早上好，我的小鱼饼呢？','喵！太阳晒到尾巴啦，你也起床了吗？'],
+      noon:['喵呜，午饭时间到！分我一口好不好？','喵～ 中午的被子晒得暖暖的。'],
+      afternoon:['喵～ 今天想做你怀里的小猫。','呼噜……刚睡醒，你就来啦。'],
+      evening:['喵～ 晚上好，陪我玩一会儿毛线球嘛。','喵！门一响我就知道是你。'],
+      late:['喵……这么晚了，要不要一起蜷在被窝里？','呼噜，夜猫子和夜猫子，刚好凑一对。']
+    }
+  }[data.cat?'cat':'human'][slot]);
+}
+const intro=greeting();
 $('#words').textContent=intro;
+const firstToday=data.day!==today()&&!!(data.lastSeen||data.history.length);
 function syncForm(){
   rig=data.cat?kitten:human;
   home.classList.toggle('cat',data.cat);
   $('#formLabel').textContent=data.cat?'变人形':'变猫咪';
   touch.setAttribute('aria-label',data.cat?'摸摸小猫绵绵':'摸摸绵绵');
+  rig.load();
 }
 syncForm();
-function save(){try{localStorage.setItem('mian.v1',JSON.stringify(data))}catch{}}
+// Fetch the other form after the first one settles, so switching is instant.
+setTimeout(()=>(data.cat?human:kitten).load(),4000);
+function save(){data.lastSeen=Date.now();try{localStorage.setItem('mian.v1',JSON.stringify(data))}catch{}}
 function level(){return 1+Math.floor(data.points/100)}
+
+// Affection: touches and chat earn up to DAILY points a day. Each gift adds 8 once a day.
+const DAILY=60;
+function rollDay(){if(data.day!==today()){data.day=today();data.earned=0}}
+function gain(n){
+  rollDay();
+  const got=Math.max(0,Math.min(n,DAILY-data.earned));
+  data.earned+=got;data.points+=got;
+  return got;
+}
+const unlocks=[
+  [2,'lines','更多撒娇台词'],
+  [3,'gift','新礼物「手写信」'],
+  [4,'music','第二首曲子「雨天的被窝」'],
+  [5,'gift','新礼物「音乐盒」'],
+  [6,'secret','绵绵的小秘密'],
+];
+const unlocked=kind=>unlocks.some(([lv,k])=>k===kind&&level()>=lv);
+function nextUnlock(){return unlocks.find(([lv])=>lv>level())}
+function levelToast(){
+  const u=unlocks.find(([lv])=>lv===level());
+  toast('亲密度升级啦！ Lv.'+level()+(u?' · 解锁'+u[2]:''),3200);
+}
 function render(){
   $('#level').textContent=level();
   $('.meter span').style.width=data.points%100+'%';
@@ -42,6 +97,8 @@ function render(){
   save();
 }
 render();
+// First visit of the day: a small welcome bonus that counts toward the daily cap.
+if(firstToday)setTimeout(()=>{const got=gain(10);render();if(got)toast('今天第一次见面 · 亲密度 +'+got,2000)},1600);
 let timer;
 function toast(s,ms=1700){
   const el=$('#toast');el.textContent=s;el.classList.add('show');
@@ -65,7 +122,7 @@ function hearts(x=82,y=39){
     el.animate([{transform:'scale(.1)',opacity:0},{opacity:1,offset:.16},{transform:'translate('+dx+'cqw,-'+(9+Math.random()*11)+'cqh) rotate('+dx*2+'deg) scale('+(Math.random()+.35)+')',opacity:0}],{duration:1000+Math.random()*700,delay:i*38,fill:'both',easing:'ease-out'}).onfinish=()=>el.remove();
   }
 }
-let ctx,musicTimer,beat=0,music=false;
+let ctx,musicTimer,beat=0,nextBeat=0,music=false;
 function audio(){
   if(!window.AudioContext)return;
   ctx??=new AudioContext();
@@ -81,20 +138,36 @@ function note(n,delay=0,length=.55,vol=.055){
   osc.start(t);osc.stop(t+length+.1);
 }
 function chime(seq=[76,81]){if(data.sound){audio();seq.forEach((n,i)=>note(n,.09*i))}}
-function play(){
-  if(document.hidden)return;
-  const chords=[[48,55,64,71],[43,50,59,62],[45,52,60,67],[41,48,57,64]];
-  const tune=[76,0,79,83,0,81,79,0,74,0,71,74,79,0,0,0,72,76,0,79,83,0,81,76,77,0,76,72,0,0,74,0];
+const tracks=[
+  {name:'星星慢慢睡',step:.465,chords:[[48,55,64,71],[43,50,59,62],[45,52,60,67],[41,48,57,64]],
+   tune:[76,0,79,83,0,81,79,0,74,0,71,74,79,0,0,0,72,76,0,79,83,0,81,76,77,0,76,72,0,0,74,0]},
+  {name:'雨天的被窝',step:.52,chords:[[45,52,60,64],[41,48,57,60],[48,55,64,67],[43,50,59,62]],
+   tune:[72,0,76,0,74,72,69,0,71,0,72,74,76,0,0,0,77,0,76,74,72,0,74,0,71,69,0,67,69,0,0,0]}
+];
+function play(delay){
+  const {chords,tune}=tracks[data.track]||tracks[0];
   const c=chords[Math.floor(beat/8)%4],n=tune[beat%32];
-  if(beat%2===0)note(c[(beat%8)/2],0,3.6,.048);
-  if(n){note(n,0,2.4,.027);note(n,.35,2.7,.008)}
+  if(beat%2===0)note(c[(beat%8)/2],delay,3.6,.048);
+  if(n){note(n,delay,2.4,.027);note(n,delay+.35,2.7,.008)}
   beat++;
+}
+// Look-ahead scheduling on the audio clock keeps the beat steady when timers jitter.
+function schedule(){
+  if(document.hidden){nextBeat=0;return}
+  const now=ctx.currentTime,step=(tracks[data.track]||tracks[0]).step;
+  if(nextBeat<now)nextBeat=now+.05;
+  while(nextBeat<now+.3){play(nextBeat-now);nextBeat+=step}
 }
 $('#music').onclick=()=>{
   audio();if(!ctx)return toast('当前浏览器无法播放音乐');
-  music=!music;$('#music').setAttribute('aria-pressed',music);
-  if(music){play();musicTimer=setInterval(play,465)}else clearInterval(musicTimer);
-  toast(music?'正在播放 · 星星慢慢睡':'音乐已关闭');
+  // With the second song unlocked the button cycles: song 1, song 2, off.
+  if(music&&unlocked('music')&&data.track===0){data.track=1;beat=0;nextBeat=0;save()}
+  else if(music){music=false}
+  else{music=true;data.track=0;beat=0;nextBeat=0}
+  $('#music').setAttribute('aria-pressed',music);
+  clearInterval(musicTimer);
+  if(music){schedule();musicTimer=setInterval(schedule,100)}
+  toast(music?'正在播放 · '+tracks[data.track].name:'音乐已关闭');
 };
 let utter;
 function quiet(){
@@ -123,11 +196,12 @@ function say(text,act='talk',points=1,x,y){
   if(data.read)read();
   if(points){
     const before=level();
-    data.points+=points;
+    const got=gain(points);
     render();
     if(points>1)hearts(x,y);
-    if(before<level())toast('亲密度升级啦！ Lv.'+level());
-    else if(points>1)toast('♡  亲密度 +'+points,1050);
+    if(before<level())levelToast();
+    else if(got>1)toast('♡  亲密度 +'+got,1050);
+    else if(!got&&data.capped!==data.day){data.capped=data.day;save();toast('今天的亲密度满啦，明天再来找我吧 ♡',2600)}
   }
   addLog('assistant',text);
 }
@@ -139,12 +213,22 @@ const lines={
   feed:['啊呜～ 草莓尖尖留给你。','嘴角有奶油？帮我擦一下嘛。','这个好好吃！明天我们一起做吧？'],
   hug:['抱紧一点，今天就这样充充电吧。','抓到你啦，数到十才放开。','让我靠一会儿……好喜欢这一刻。']
 };
+// Unlocked at Lv.2.
+const linesPlus={
+  bell:['再摇一下，铃铛说它还没说完。'],
+  pet:['被你摸着的时候，连时间都变慢了。','手不许停喔，这是今天的特别服务。'],
+  ear:['耳朵是只给你碰的，别人可不行。'],
+  cheek:['你再戳，我就要亲回去了喔。'],
+  feed:['你喂的东西，好像都会更甜一点。'],
+  hug:['其实刚才我一直在等你抱我。','就这样别动，我在记住你的温度。']
+};
 const counts={};
 function next(k,list){let n=counts[k]||0;counts[k]=n+1;return list[n%list.length]}
+function pool(base,plus,k){return unlocked('lines')&&plus[k]?[...base[k],...plus[k]]:base[k]}
 function act(k,x=81,y=36){
   if(data.cat)return catAct(k,x,y);
   chime(k==='bell'?[88,95,100,95]:k==='hug'?[64,71,76]:k==='ear'?[86,88]:[76,81]);
-  say(next(k,lines[k]),k,k==='hug'?5:3,x,y);
+  say(next(k,pool(lines,linesPlus,k)),k,k==='hug'?5:3,x,y);
   if(k==='feed'){
     let cake=document.createElement('div');cake.className='item cake';cake.style.cssText='position:absolute;left:32%;top:79%';
     $('#effects').append(cake);
@@ -152,6 +236,8 @@ function act(k,x=81,y=36){
   }
 }
 all('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+// Touch zones for the bell follow the art anchors in art.js.
+const humanBell=humanSpot(ART.human.bell),catBell=catSpot(ART.cat.bell);
 let drag=null;
 touch.onpointerdown=e=>{
   if(drag)return;
@@ -179,14 +265,14 @@ touch.onpointerup=e=>{
     const b=home.getBoundingClientRect(),m=$('#kitten').getBoundingClientRect();
     const u=(e.clientX-m.left)/m.width,v=(e.clientY-m.top)/m.height;
     const k=drag.rub?'pet':u<.25&&v>.32?'tail':v<.23&&Math.abs(u-.56)>.15?'ear':
-      v<.29?'pet':v<.55?'cheek':Math.hypot(u-.58,v-.61)<.105?'bell':v>.8?'paw':'hug';
+      v<.29?'pet':v<.55?'cheek':Math.hypot(u-catBell[0],v-catBell[1])<.105?'bell':v>.8?'paw':'hug';
     kitten.release();drag=null;
     catAct(k,(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);
     return;
   }
   const b=home.getBoundingClientRect(),m=$('#model').getBoundingClientRect();
   const px=(e.clientX-m.left)/m.width,py=(e.clientY-m.top)/m.height;
-  act(drag.rub?'pet':py<.165&&Math.abs(px-.5)>.15?'ear':py<.265?'pet':py<.43?'cheek':Math.abs(px-.545)<.092&&Math.abs(py-.495)<.06?'bell':'hug',(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);
+  act(drag.rub?'pet':py<.165&&Math.abs(px-.5)>.15?'ear':py<.265?'pet':py<.43?'cheek':Math.abs(px-humanBell[0])<.092&&Math.abs(py-humanBell[1])<.06?'bell':'hug',(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100);
   drag=null;
 };
 touch.onclick=e=>{if(e.detail===0)act('pet')};
@@ -196,7 +282,13 @@ function pure(on){
   (on?$('#back'):$('#clean')).focus({preventScroll:true});
 }
 $('#clean').onclick=()=>pure(true);$('#back').onclick=()=>pure(false);
-const gifts=[['flower','樱花','你送的花，我想夹进最喜欢的书里。'],['star','星星','收到一颗星星！那我许愿，明天也能见到你。'],['moon','月亮','今晚的月亮归我，我的晚安归你 ♡']];
+const gifts=[
+  ['flower','樱花','你送的花，我想夹进最喜欢的书里。',1],
+  ['star','星星','收到一颗星星！那我许愿，明天也能见到你。',1],
+  ['moon','月亮','今晚的月亮归我，我的晚安归你 ♡',1],
+  ['letter','手写信','……我会一个字一个字读完，然后藏在枕头底下。',3],
+  ['musicbox','音乐盒','拧一圈发条，就是我们俩的曲子了 ♡',5]
+];
 const settings={sound:'互动音效',read:'自动朗读',dust:'星光粒子',night:'月光模式'};
 let returnFocus,remote=false;
 function closeSheet(){
@@ -224,12 +316,29 @@ function sheet(page){
     }
   }
   if(page==='gifts'){
-    details.innerHTML='<div class="choices">'+gifts.map(([icon,name],i)=>'<button>'+svg(icon)+name+'<small>已送 '+data.gifts[i]+' 次</small></button>').join('')+'</div><p class="note">每份礼物都会增加 8 点亲密度 ♡</p>';
-    all('.choices button').forEach((b,i)=>b.onclick=()=>{data.gifts[i]++;closeSheet();chime([72,76,79,84]);say(gifts[i][2],'gift',8)});
+    rollDay();
+    details.innerHTML='<div class="choices">'+gifts.map(([icon,name,,lv],i)=>level()<lv
+      ?'<button disabled aria-label="'+name+'，Lv.'+lv+' 解锁">'+svg('heart')+'？？？<small>Lv.'+lv+' 解锁</small></button>'
+      :'<button>'+svg(icon)+name+'<small>'+(data.giftDay[i]===data.day?'今天已送':'已送 '+data.gifts[i]+' 次')+'</small></button>').join('')+'</div><p class="note">每份礼物每天第一次送出时增加 8 点亲密度 ♡</p>';
+    all('.choices button').forEach((b,i)=>b.onclick=()=>{
+      if(b.disabled)return;
+      const fresh=data.giftDay[i]!==data.day;
+      data.gifts[i]++;data.giftDay[i]=data.day;closeSheet();chime([72,76,79,84]);
+      if(!fresh){say('今天已经收到过啦～ 不过你记得送我，我就很开心。','gift',0);return}
+      // Gifts sit outside the daily cap.
+      const before=level();data.points+=8;
+      say(gifts[i][2],'gift',0);render();hearts();
+      if(before<level())levelToast();else toast('♡  亲密度 +8',1400);
+    });
   }
   if(page==='profile'){
     const days=Math.max(1,Math.floor((Date.now()-data.since)/86400000)+1);
-    details.innerHTML='<div class="bio"><div class="avatar"></div><div>绵绵　♡ Lv.'+level()+'<br>我们相遇的第 '+days+' 天</div></div><p>亲密度　'+data.points%100+' / 100</p><div class="meter"><span style="width:'+data.points%100+'%"></span></div><p class="note">喜欢草莓蛋糕、雨天的被窝，还有你摸我耳朵时，故意放轻的手。<br>收到的礼物　'+data.gifts.reduce((a,b)=>a+b,0)+' 份</p>';
+    rollDay();
+    const up=nextUnlock(),memo=[data.nickname&&'叫你「'+data.nickname+'」',data.favorite&&'你喜欢'+data.favorite].filter(Boolean).join('，');
+    details.innerHTML='<div class="bio"><div class="avatar"></div><div>绵绵　♡ Lv.'+level()+'<br>我们相遇的第 '+days+' 天</div></div><p>亲密度　'+data.points%100+' / 100</p><div class="meter"><span style="width:'+data.points%100+'%"></span></div>'
+      +'<p class="note">今天已获得 '+data.earned+' / '+DAILY+' 点'+(up?'<br>Lv.'+up[0]+' 解锁：'+up[2]:'')+'</p>'
+      +'<p class="note">喜欢草莓蛋糕、雨天的被窝，还有你摸我耳朵时，故意放轻的手。<br>收到的礼物　'+data.gifts.reduce((a,b)=>a+b,0)+' 份'+(memo?'<br>我记得：'+memo:'')+'</p>'
+      +(unlocked('secret')?'<p class="note secret">♡ 小秘密：第一次见面那天，我其实紧张得把尾巴藏在身后。后来每次你来，我都会先偷偷理一下耳朵上的毛。</p>':'');
   }
   $('#close').focus({preventScroll:true});details.scrollTop=page==='history'?details.scrollHeight:0;
 }
@@ -255,12 +364,22 @@ const catLines={
   bell:['叮～ 小猫绵绵来报到。','嘘，铃铛在替我说喜欢你。'],
   fish:['啊呜！小鱼饼的尾巴最脆啦。','吃饱啦，要摸摸我的小肚子吗？']
 };
-let purrUntil=0;
+// Unlocked at Lv.2.
+const catLinesPlus={
+  pet:['呼噜声开到最大档啦，听见了吗？'],
+  hug:['喵，这个怀抱已经被我预订了。'],
+  paw:['肉垫印章盖好了，以后你就是我的人啦。'],
+  fish:['你投喂的小鱼饼，是全世界最好吃的。'],
+  tail:['尾巴缠住你的手指了，不许跑。']
+};
+let purrUntil=0,purrBuffer=null;
 function purr(){
   if(!data.sound||performance.now()<purrUntil)return;
   audio();if(!ctx)return;
   purrUntil=performance.now()+1400;
-  const len=2.1,rate=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(len*rate),rate),samples=buf.getChannelData(0);
+  // Synthesize the purr once and reuse the buffer.
+  if(!purrBuffer){
+  const len=2.1,rate=ctx.sampleRate,buf=purrBuffer=ctx.createBuffer(1,Math.ceil(len*rate),rate),samples=buf.getChannelData(0);
   let phase=0,noise=0;
   for(let i=0;i<samples.length;i++){
     const t=i/rate;
@@ -270,7 +389,8 @@ function purr(){
     const pulse=(.6+.4*Math.sin(phase))**3;
     samples[i]=Math.min(1,t*9,(len-t)*3)*breath*pulse*(noise*.29+.076*Math.sin(phase*5)+.036*Math.sin(phase*8));
   }
-  const source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);source.start();
+  }
+  const source=ctx.createBufferSource();source.buffer=purrBuffer;source.connect(ctx.destination);source.start();
 }
 function sleepCat(on){
   kitten.play(false);kitten.setRest(on);chime(on?[76,72,67]:[72,76,83]);
@@ -293,7 +413,7 @@ function catAct(k,x=82,y=45){
   kitten.play(false);
   if(k==='pet'||k==='hug')purr();
   else chime(k==='bell'?[88,95,100,95]:k==='paw'?[83,88]:[79,84]);
-  say(next('cat-'+k,catLines[k]),k,3,x,y);
+  say(next('cat-'+k,pool(catLines,catLinesPlus,k)),k,3,x,y);
   if(k==='fish'){
     const bowl=document.createElement('div');
     bowl.className='item fish';
@@ -306,6 +426,7 @@ $('#transform').onclick=async()=>{
   if(home.classList.contains('changing'))return;
   if(waiting)return toast('等绵绵说完这句就变身～');
   quiet();kitten.play(false);kitten.setRest(false);kitten.release();human.release();drag=null;
+  (data.cat?human:kitten).load();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,reduce?0:ms));
   const out=data.cat?$('#kitten'):$('#model'),into=data.cat?$('#model'):$('#kitten');
@@ -335,3 +456,7 @@ $('#transform').onclick=async()=>{
   await delay(780);
   magic.replaceChildren();home.classList.remove('changing');$('#dock').inert=false;
 };
+
+// Installable and offline when served over HTTP(S). The portable single file skips this.
+if(!window.PORTABLE&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

@@ -8,7 +8,7 @@ button:active{transform:scale(.92)}
 :focus-visible{outline:2px solid #ffc15f;outline-offset:2px}
 i,svg{display:block;width:1em;height:1em}
 .world,.room,.shade,#dust,#effects,.veil{position:absolute;inset:0;pointer-events:none}
-.world,.room{background:url('assets/room.png') center/cover}
+.world,.room{background:url('assets/room.webp') center/cover}
 .world{position:fixed;inset:-14px;filter:blur(7px) brightness(.73) saturate(.88);z-index:-1}
 .world:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#67426e0d,#2d153843)}
 main{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,52dvh);height:96dvh;border-radius:4.2dvh;container-type:size;box-shadow:0 24px 88px #23123685,0 0 0 1.5px #ffefef8c;--safe:max(env(safe-area-inset-bottom),2.5cqh);--unit:min(1cqw,.57cqh)}
@@ -26,7 +26,7 @@ header{position:absolute;left:4.7%;right:4.7%;top:max(env(safe-area-inset-top),2
 header,#dock{transition:opacity .35s,translate .35s}
 .glass{background:linear-gradient(145deg,#856c986b,#38234d73);box-shadow:0 3px 15px #30163520,inset 0 1px 4px #ffffff21;border:1px solid #fff6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .profile{border-radius:100px;padding:.8cqw 4.5cqw .8cqw .8cqw;gap:2.3cqw}
-.avatar{display:block;width:min(12cqw,6.3cqh);aspect-ratio:1;border-radius:50%;background:#f7ced9 url("assets/mian.png") center 16%/146% auto;border:2px solid #fff9ed;box-shadow:0 1px 6px #5b2c4750}
+.avatar{display:block;width:min(12cqw,6.3cqh);aspect-ratio:1;border-radius:50%;background:#f7ced9 url("assets/mian.webp") center 16%/146% auto;border:2px solid #fff9ed;box-shadow:0 1px 6px #5b2c4750}
 .name{font-weight:700;letter-spacing:.1em;font-size:calc(4.05 * var(--unit));gap:2cqw;flex-wrap:wrap;width:24cqw;line-height:1.15;text-shadow:0 1px 3px #4b325c55}
 .level{gap:.5cqw;font:700 calc(2.9 * var(--unit)) system-ui;letter-spacing:0;color:#ffe6ec}
 .level i{color:#ff98b4;font-size:1.17em}
@@ -46,7 +46,7 @@ header,#dock{transition:opacity .35s,translate .35s}
 @keyframes ping{to{opacity:.4;transform:scale(.88)}}
 nav{width:100%;justify-content:space-around}
 nav button{display:grid;justify-items:center;gap:.6cqh;font-size:clamp(12px,3.42cqw,20px);font-weight:600;letter-spacing:.1em;text-shadow:0 1px 6px #36122b,0 1px 3px #491023;width:23%}
-.item{display:block;width:calc(13.6 * var(--unit));aspect-ratio:1;background:url("assets/icons.png") 0 0/200% 200%;filter:drop-shadow(0 3px 4px #4a123469);transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
+.item{display:block;width:calc(13.6 * var(--unit));aspect-ratio:1;background:url("assets/icons.webp") 0 0/200% 200%;filter:drop-shadow(0 3px 4px #4a123469);transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
 .cake{background-position:100% 0}
 .hug{background-position:0 100%}
 .gift{background-position:100% 100%}
@@ -80,8 +80,11 @@ h2{font-size:1.25em;margin:0}
 .switch:after{content:"";display:block;background:white;border-radius:50%;width:1.35em;aspect-ratio:1;box-shadow:0 1px 3px #5e295631;transition:translate .25s}
 .switch[aria-checked=true]{background:#fb8da9}
 .switch[aria-checked=true]:after{translate:calc(1.75em - 6px)}
-.choices button{flex:1;display:grid;place-items:center;gap:1em;background:#ffebf1;border:1px solid #efd7df;padding:1.25em .25em;border-radius:1.25em}
+.choices{flex-wrap:wrap}
+.choices button{flex:1 0 28%;display:grid;place-items:center;gap:1em;background:#ffebf1;border:1px solid #efd7df;padding:1.25em .25em;border-radius:1.25em}
 .choices svg{height:2.6em;width:2.6em;color:#dc7297}
+.choices button:disabled{opacity:.5;cursor:default;filter:grayscale(.6)}
+.secret{background:#ffe9f0;border-radius:1em;padding:.8em 1em;color:#8d5a73}
 .choices small,.note{font-size:.86em;color:#97748a;line-height:1.8}
 .note{margin:1em 0 0}
 .log{padding:.7em 1em;border-radius:1.2em 1.2em 1.2em .25em;background:#fff;box-shadow:0 1px 5px #e8d1de80;max-width:84%;width:fit-content;margin:.7em 1px;line-height:1.6;overflow-wrap:anywhere}
@@ -107,8 +110,8 @@ h2{font-size:1.25em;margin:0}
 #kitten,.catOnly,.cat .humanOnly,.cat #model{display:none}
 .cat .catOnly{display:grid}
 .cat #kitten{display:block}
-.cat .room{background-image:url('assets/bed.png');background-size:105% 100%;background-position:center;transform:none!important}
-.cat .avatar,.portal{background:#ffe0e5 url('assets/kitty.png') 73% 12%/118% auto}
+.cat .room{background-image:url('assets/bed.webp');background-size:105% 100%;background-position:center;transform:none!important}
+.cat .avatar,.portal{background:#ffe0e5 url('assets/kitty.webp') 73% 12%/118% auto}
 #kitten{position:absolute;width:min(88cqw,46cqh);aspect-ratio:1;left:49%;bottom:37.4%;translate:-50% 0;pointer-events:none;transform-origin:50% 95%;transition:filter .8s}
 #catCanvas{position:absolute;inset:-12%;width:124%;height:124%;pointer-events:none;transform-origin:50% 90%}
 .catStill{position:absolute;bottom:0;width:100%;transform-origin:50% 98%}
@@ -123,10 +126,10 @@ h2{font-size:1.25em;margin:0}
 #home nav{width:104%}
 #home nav .item{width:calc(12.8 * var(--unit))}
 .item.portal{position:relative;overflow:visible;border-radius:50%;border:1.5px solid #ffecc2;box-shadow:0 0 8px #ffb36c82,0 0 0 2px #ffebb44f;background-size:124% auto}
-.cat .item.portal{background:#f8d0da url('assets/mian.png') center 14%/135% auto}
+.cat .item.portal{background:#f8d0da url('assets/mian.webp') center 14%/135% auto}
 .item.portal:after{content:"⇄";font-size:calc(3.5 * var(--unit));position:absolute;bottom:-1%;right:-8%;color:#fff;display:grid;place-items:center;width:1.45em;line-height:1;height:1.45em;letter-spacing:0;background:#dd7998;border:1px solid #fff3df;border-radius:50%;text-shadow:none;font-weight:bold}
 .item.portal:before{content:"✦";position:absolute;left:-10%;top:-13%;font-size:1.34em;color:#ffe298;text-shadow:0 0 5px #f49731,0 0 1px white}
-.item.fish,.item.yarn,.item.moon,.item.sun{background-image:url("assets/toys.png");filter:url(#clearMatte) drop-shadow(0 3px 4px #4a123469)}
+.item.fish,.item.yarn,.item.moon,.item.sun{background-image:url("assets/toys.webp");filter:url(#clearMatte) drop-shadow(0 3px 4px #4a123469)}
 .yarn{background-position:100% 0}
 .moon{background-position:0 100%}
 .sun{background-position:100% 100%}
