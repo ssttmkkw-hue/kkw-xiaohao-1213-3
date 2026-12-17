@@ -118,7 +118,7 @@ function say(text,act='talk',points=1,x,y){
   quiet();
   $('#words').textContent=text;$('#words').scrollTop=0;
   $('.bubble').animate([{transform:'translateY(5px) scale(.97)'},{transform:'none'}],{duration:280});
-  rig.react(act,act==='hug'?3:act==='talk'?1:2.2);
+  rig.react(act,act==='hug'?3:act==='talk'?1:2.2,x);
   rig.speak(Math.min(3.4,text.length*.115));
   if(data.read)read();
   if(points){

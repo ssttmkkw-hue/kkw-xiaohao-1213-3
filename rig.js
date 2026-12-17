@@ -43,18 +43,20 @@ function makeRenderer(canvas,base,smile,cat=null) {
     v.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*v.xy;
     p=v.xy+vec2(530.,645.);
     p+=vec2(pose.w*head,head*motion.y-2.25*breath);
-    p+=twitch*vec2(side*33.,19.);
+    // On narrow screens, let the ears flick upward with less sideways travel.
+    p+=twitch*vec2(side*(44.-28.*motion.w),24.);
     float wave=sin(time*1.9-pos.y*.007+side*1.5);
-    p.x+=lock*(hair.x+wave*3.5+1.2*sin(time*1.7+pos.x*.031));
-    p.y+=lock*(hair.y+1.6*wave);
+    p.x+=lock*(hair.x+wave*6.+2.*sin(time*1.7+pos.x*.031));
+    p.y+=lock*(hair.y+2.8*wave);
     // Front locks, the charm on the bow, and the bell each have their own pivot.
     p.x+=bell(pos,vec2(452.,330.),vec2(130.,130.))*(hair.x*.32+2.*wave);
-    p.x+=bell(pos,vec2(817.,414.),vec2(41.,103.))*(hair.x*.48+2.4*sin(time*2.2));
+    p.x+=bell(pos,vec2(817.,414.),vec2(41.,103.))*(hair.x*.6+4.*sin(time*2.5));
     float charm=bell(pos,vec2(557.,765.),vec2(48.,51.));
     p+=charm*vec2(motion.z,-.12*abs(motion.z));
     float perspective=3600./(3600.-(v.z-z));
     p=(p-vec2(512.,498.))*perspective+vec2(512.,498.);
-    gl_Position=vec4(p.x/512.-1.,1.-p.y/768.,0.,1.);
+    // Give the ear tips 96 extra pixels above the portrait as the head tilts.
+    gl_Position=vec4(p.x/512.-1.,1.-(p.y+96.)/816.,0.,1.);
   }`);
   compile(gl.FRAGMENT_SHADER,cat?.fragment??`
   precision highp float;
@@ -158,8 +160,8 @@ function character(){
   let draw,then=0,tx=0,ty=0,lastLook=0,act='',start=-10,end=-10,speech=0,blinkAt=performance.now()/1000+2,earAt=performance.now()/1000+1.6,earSide=1;
   const sin=Math.sin,now=()=>performance.now()/1000,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(x,l));
   const springs={};
-  let glanceAt=now()+3.6,glanceX=-.52,glanceY=-.16;
-  let dt=0;
+  let glanceAt=now()+2.7,glanceX=-.59,glanceY=-.24,touchSide=-1;
+  let dt=0,narrow=0;
   function spring(key,target,w=11,damping=.78){
     const s=springs[key]??={x:0,v:0};
     for(let i=0;i<4;i++){
@@ -173,48 +175,53 @@ function character(){
     if(document.hidden||home.classList.contains('cat')||ms-then<15.8)return;
     dt=Math.min(.045,(ms-then)/1000); then=ms;
     const t=ms*.001,age=t-start,rest=reduce?0:1;
-    const strength=clamp(age*4.6)*clamp((end-t)*1.7);
+    const strength=clamp(age*6)*clamp((end-t)*1.9);
     const active=k=>act===k?strength:0;
     const pet=active('pet'),hug=active('hug'),joy=active('gift'),feed=active('feed'),ear=active('ear'),cheek=active('cheek');
     const feeling=clamp(pet+hug+joy+feed+ear+cheek);
     const idle=rest*(1-feeling),follow=clamp(3.4-(t-lastLook))*rest*(1-.65*feeling);
     if(t>glanceAt+1.5){
-      glanceAt=t+3.5+Math.random()*5;
+      glanceAt=t+3.1+Math.random()*4.2;
       glanceX=(Math.random()<.5?-1:1)*(.35+Math.random()*.3);
       glanceY=Math.random()*.45-.24;
     }
-    // Short glances stay mostly in the eyes. The head follows sustained attention.
+    // Eyes lead a glance. The slower head springs catch up as she settles.
     const glance=clamp((t-glanceAt)*9)*clamp((glanceAt+1.22-t)*3)*idle*(1-follow);
-    const lookX=tx*follow+glanceX*glance,lookY=ty*follow+glanceY*glance;
-    const headX=tx*follow+glanceX*glance*.26,headY=ty*follow+glanceY*glance*.26;
+    const driftX=.15*sin(t*1.15)*idle*(1-follow),driftY=.12*sin(t*.72)*idle*(1-follow);
+    const lookX=tx*follow+driftX+glanceX*glance,lookY=ty*follow+driftY+glanceY*glance;
+    const headX=tx*follow+driftX+glanceX*glance*.78,headY=ty*follow+driftY+glanceY*glance*.78;
     const blink=blinkAmountAt(t-blinkAt);
     if(t>blinkAt+.15)blinkAt=t+(Math.random()<.11?.19:2.1+Math.random()*3.1);
     if(t>earAt+.6){earAt=t+1.9+Math.random()*4.3;earSide*=-1}
     const flick=clamp(1-Math.abs(t-earAt)/.19)*rest;
     const breath=breathing(t,1.31)*rest;
-    const lean=spring("lean",(.006*sin(t*.87)*idle+.026*headX-.062*pet+.05*hug+.067*cheek-.064*joy+ear*.052)*rest,7,.93);
-    const nod=sin(age*8)*feed;
-    const nuzzle=sin(age*3)*Math.exp(-Math.max(0,age)*.85)*pet;
-    const lift=spring("y",rest*(6*pet-7*hug-11*joy-4*ear+nod*4+1.5*headY),10,.86);
-    const x=spring("x",rest*(headX*6+nuzzle*8),8,.93);
-    const lag=spring('lag',x+lean*340,6,.71);
-    const sway=lag-x-lean*340;
-    const tail=spring('tail',lift,6,.72);
+    const lean=spring("lean",(.021*sin(t*1.35)*idle+.052*headX-.088*pet+.075*hug-.095*cheek*touchSide-.095*joy-.08*ear*touchSide)*rest,8);
+    const nod=sin(age*10)*feed;
+    const nuzzle=sin(age*4)*pet*Math.exp(-Math.max(0,age-1.6)*.95);
+    const lift=spring("y",rest*(10*pet-13*hug-19*joy-8*ear+nod*7+3*headY+2*sin(t*1.3)*idle),13,.61);
+    // On tall displays, shift the neck pivot toward the centre as the ears tilt.
+    const x=spring("x",rest*(headX*13+idle*5*sin(t*.94)+nuzzle*13),9)-narrow*lean*555;
+    const lag=spring('lag',x+lean*385,5.5,.55);
+    const sway=lag-x-lean*385;
+    const tail=spring('tail',lift,6,.54);
     const buzz=age>0?Math.exp(-age*2)*sin(22*age):0;
     const shut=clamp(Math.max(blink,pet*1.3,hug*1.4,joy*1.4,feed*1.1,ear*.35));
     const speaking=t<speech;
     const talk=speaking?(.14+.6*Math.abs(sin(t*14))*(.7+.3*sin(t*5))):0;
     const mouth=spring("lip",Math.max(talk,joy*.94,feed*(.53+.44*sin(age*10)),cheek*.48,ear*.56),32);
-    const zoom=spring('zoom',rest*hug*.085,6,.98);
+    // A deliberate approach only during interactions. Breathing never scales the body.
+    const zoom=spring('zoom',rest*(hug*(.175-.09*narrow)+pet*.043+cheek*.065+joy*.034),7,.84);
     const transform=zoom>.0001?'translateX(-50%) scale('+(1+zoom)+')':'';
     if(model.style.transform!==transform)model.style.transform=transform;
     const ringing=active("bell");
-    const twitch=ear+pet*.45+joy*.6+ringing*.55;
+    const twitch=pet*.45+joy*.6+ringing*.55;
+    const right=twitch+(earSide>0?flick:0)+ear*(touchSide>0?1:.25);
+    const left=twitch*.7+(earSide<0?flick:0)+ear*(touchSide<0?1:.25);
     const state={
-      pose:[spring('turn',headX*.102,7.5,.91),spring('pitch',headY*.068+pet*.05+nod*.029,8,.91),lean,x],
-      hair:[.37*sway,.32*(tail-lift),spring("earR",twitch+(earSide>0?flick:0),19,.49),spring("earL",twitch*.7+(earSide<0?flick:0),17,.5)],
-      motion:[breath,lift,rest*(buzz*(4+ringing*12)+sway*.08),0],
-      face:[spring('gx',lookX*7,23),spring('gy',lookY*4.2,22),clamp(shut+cheek*1.55),shut],
+      pose:[spring('turn',headX*.153+idle*.021*sin(t*1.4),9),spring('pitch',headY*.106+pet*.08+nod*.045,9),lean,x],
+      hair:[.48*sway,.44*(tail-lift),spring("earR",rest*right,22,.3),spring("earL",rest*left,19,.33)],
+      motion:[breath,lift,rest*(buzz*(4+ringing*12)+sway*.08),narrow],
+      face:[spring('gx',lookX*7,23),spring('gy',lookY*4.2,22),touchSide<0?clamp(shut+cheek*1.55):shut,touchSide>0?clamp(shut+cheek*1.55):shut],
       mood:[mouth,feeling,clamp(buzz+feeling*.25+ringing*.5),0]
     };
     if(draw) draw(t*rest,state);
@@ -230,8 +237,10 @@ function character(){
     if(draw){
       base.hidden=true;
       const size=()=>{
+        if(!model.offsetWidth)return;
+        narrow=clamp((model.offsetWidth/home.clientWidth-1.1)/.145);
         canvas.width=Math.min(1152,Math.round(model.offsetWidth*Math.max(1.65,devicePixelRatio)));
-        canvas.height=canvas.width*1.5;
+        canvas.height=Math.round(canvas.width*1632/1024);
       };
       size();new ResizeObserver(size).observe(model);
     }
@@ -247,8 +256,9 @@ function character(){
     lastLook=now();
   });
   return {
-    react(k,duration=2.2){
+    react(k,duration=2.2,x){
       const t=now();
+      touchSide=x>50?1:-1;
       // A continuing stroke should settle into the pose, not restart it on release.
       if(k==='pet'&&act==='pet'&&t<end-.5){end=t+duration;return}
       act=k;start=t;end=t+duration;

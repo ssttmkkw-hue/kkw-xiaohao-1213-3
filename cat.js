@@ -98,7 +98,7 @@ function kittenRig(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const states={};
   let dt=0,draw,prev=0,lookX=0,lookY=0,attention=0,action='',started=-5,until=-4,voice=0;
-  let blink=now()+2,ear=now()+2.8,side=1,resting=false,playing=false,holding=false,idle=now(),rub=false;
+  let blink=now()+2,ear=now()+2.8,side=1,touchSide=-1,resting=false,playing=false,holding=false,idle=now(),rub=false;
   let x=.22,y=.43,vx=0,vy=0,hit=-10,throws=0,lastMove=0,windup=0;
   let pawX=.3,pawY=.38;
   const config={images,vertex:catVertex,fragment:catFragment};
@@ -125,7 +125,8 @@ function kittenRig(){
     }
     return s.x;
   }
-  function react(k,duration=2){
+  function react(k,duration=2,x){
+    touchSide=x==null?side:(x>54?1:-1);
     action=k;started=now();until=started+duration;idle=started;
   }
   function aim(u,v){
@@ -223,17 +224,19 @@ function kittenRig(){
     const breath=breathing(t,resting?1.45:2.05)*r;
     const leap=playing?clamp((t-hit)/.48):0;
     const jump=4*leap*(1-leap)*r;
-    const lean=spring('roll',r*(.012*sin(t*1.12)+.065*gx+.08*wink-.095*love+.06*tickle),9,.86);
+    const lean=spring('roll',r*(.012*sin(t*1.12)+.065*gx-.08*wink*touchSide-.095*love-.06*tickle*touchSide),9,.86);
     const pitch=spring('pitch',r*(gy*.139+feed*.08+love*.066),10);
     const tilt=spring('yaw',r*gx*.219,9);
     const ring=spring('bell',r*(-lean*135+(age<1.7?sin(age*21)*Math.exp(-age*2.3)*(action==='bell'?44:12):0)),20,.43);
     const happy=clamp(love+feed+tickle+wink);
     const open=spring('open',Math.max(t<voice?(.19+.58*Math.abs(sin(t*12))):0,love*.55,feed*(.45+.46*sin(age*10)),val('talk')*.32),28);
+    const earL=(side<0?flick:0)+tickle*(touchSide<0?1:.22)+.45*love;
+    const earR=(side>0?flick:0)+tickle*(touchSide>0?1:.22)+.4*love;
     const state={
       pose:[tilt,pitch,lean,spring('bob',r*(feed*15*sin(age*9)+pet*17+wink*9-12*swat),12,.86)],
-      hair:[spring('L',r*((side<0?flick:0)+tickle+.45*love),21,.34),spring('R',r*((side>0?flick:0)+tickle*.76+.4*love),18,.36),spring('tail',r*(.071*sin(t*1.96)+.045*gx+val('tail')*.115*sin(age*9)-swat*.078),8,.58),ring],
+      hair:[spring('L',r*earL,21,.34),spring('R',r*earR,18,.36),spring('tail',r*(.071*sin(t*1.96)+.045*gx+val('tail')*.115*sin(age*9)-swat*.078),8,.58),ring],
       motion:[breath,0,swat*sin(t*13)*r,love*sin(t*7)*r],
-      face:[spring('irisX',gx*15,24),spring('irisY',gy*11,23),clamp(blinkAmount+wink*1.5),blinkAmount],
+      face:[spring('irisX',gx*15,24),spring('irisY',gy*11,23),touchSide<0?clamp(blinkAmount+wink*1.5):blinkAmount,touchSide>0?clamp(blinkAmount+wink*1.5):blinkAmount],
       mood:[open,happy,swat,resting?1:0]
     };
     const leanX=playing?spring('hop',clamp((x-.46)*.34,-.11,.11),9,.58):spring('hop',0);
